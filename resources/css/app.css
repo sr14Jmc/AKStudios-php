@@ -1,11 +1,200 @@
+/*
+ * Estilos de la web y del panel (mismo diseño que la versión React).
+ * 1. Tailwind 4 y las tipografías de la marca (incluidas en el sitio, sin Google).
+ * 2. Colores de AK como variables y expuestos a Tailwind con @theme
+ *    (bg-surface, text-primary…). Espejo de `codigo/packages/design-tokens`.
+ * 3. Utilidades de marca: degradado dorado, grano, apariciones y animaciones
+ *    del diafragma.
+ */
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource/playfair-display/600.css';
+@import '@fontsource/playfair-display/700.css';
+@import '@fontsource/playfair-display/700-italic.css';
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';
 @source '../**/*.js';
+@source '../../app/**/*.php';
+
+:root {
+    --ak-background: #0b0b0c;
+    --ak-surface: #141416;
+    --ak-elevated: #1c1c1f;
+    --ak-primary: #e5ae2f;
+    --ak-primary-hover: #f2c14e;
+    --ak-on-primary: #0b0b0c;
+    --ak-accent: #f7dc8e;
+    --ak-text: #f5f3ee;
+    --ak-text-muted: #b4afa4;
+    --ak-border: #2a2a2e;
+    --ak-success: #4ade80;
+    --ak-warning: #fbbf24;
+    --ak-danger: #f87171;
+    --ak-radius-card: 20px;
+    --ak-duration-slow: 600ms;
+}
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --color-background: var(--ak-background);
+    --color-surface: var(--ak-surface);
+    --color-elevated: var(--ak-elevated);
+    --color-primary: var(--ak-primary);
+    --color-primary-hover: var(--ak-primary-hover);
+    --color-on-primary: var(--ak-on-primary);
+    --color-accent: var(--ak-accent);
+    --color-text: var(--ak-text);
+    --color-muted: var(--ak-text-muted);
+    --color-border: var(--ak-border);
+    --color-success: var(--ak-success);
+    --color-danger: var(--ak-danger);
+    --color-warning: var(--ak-warning);
+
+    --font-display: 'Playfair Display', Georgia, serif;
+    --font-sans: 'Inter Variable', system-ui, sans-serif;
+
+    --radius-card: var(--ak-radius-card);
+}
+
+html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+}
+
+body {
+    background: var(--ak-background);
+    color: var(--ak-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+    background: var(--ak-primary);
+    color: var(--ak-on-primary);
+}
+
+/* Foco visible y consistente para navegación con teclado (SPEC cap. 35.4). */
+:focus-visible {
+    outline: 2px solid var(--ak-primary);
+    outline-offset: 3px;
+    border-radius: 6px;
+}
+
+/* Alpine: oculto hasta que el script arranca. */
+[x-cloak] {
+    display: none !important;
+}
+
+/* Texto con degradado dorado, para palabras destacadas en títulos. */
+.text-gold {
+    background: linear-gradient(100deg, #f7dc8e 0%, #e5ae2f 45%, #b9831a 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* Grano fotográfico sutil sobre fondos (SVG de ruido embebido). */
+.grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.06;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Aparición al hacer scroll: app.js agrega .is-visible cuando entra en pantalla. */
+.reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+        opacity var(--ak-duration-slow) ease,
+        transform var(--ak-duration-slow) ease;
+}
+.reveal.is-visible {
+    opacity: 1;
+    transform: none;
+}
+
+/* Flotación suave del isotipo en la portada. */
+@keyframes ak-float {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-14px);
+    }
+}
+.animate-float {
+    animation: ak-float 6s ease-in-out infinite;
+}
+
+/* Franja de servicios en bucle: se mueve la mitad del ancho (la lista va duplicada). */
+@keyframes ak-marquee {
+    to {
+        transform: translateX(-50%);
+    }
+}
+.animate-marquee {
+    animation: ak-marquee 40s linear infinite;
+}
+.animate-marquee:hover {
+    animation-play-state: paused;
+}
+
+/* Indicador de carga con forma de diafragma: gira y las aspas se cierran y abren. */
+@keyframes ak-aperture-turn {
+    to {
+        transform: rotate(360deg);
+    }
+}
+@keyframes ak-aperture-blade {
+    0%,
+    100% {
+        transform: rotate(8deg);
+    }
+    50% {
+        transform: rotate(-17deg);
+    }
+}
+@keyframes ak-aperture-lens {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(0.3);
+    }
+}
+.ak-aperture-spin {
+    animation: ak-aperture-turn 3s linear infinite;
+}
+.ak-aperture-blades line {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: ak-aperture-blade 1.4s ease-in-out infinite;
+}
+.ak-aperture-dot {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ak-aperture-lens 1.4s ease-in-out infinite;
+}
+
+/* Respeta a quien pide menos movimiento en su sistema. */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+    .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+    .animate-float,
+    .animate-marquee,
+    .ak-aperture-spin,
+    .ak-aperture-blades line,
+    .ak-aperture-dot {
+        animation: none;
+    }
 }
