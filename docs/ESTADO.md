@@ -4,7 +4,23 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
 
 ## Sesión 1 — 26 nov 2026
 
-### Hecho
+### Hecho — Etapa 1 completa (base)
+
+- **Todas las reglas del negocio** de `codigo/packages/core` trasladadas a
+  `app/Domain`: disponibilidad, estados y códigos, pagos, clientes,
+  WhatsApp, reportes, recordatorios (con sus mensajes), galerías y la
+  plantilla completa del contrato (texto idéntico). Mismos casos de prueba.
+- **19 modelos** en `app/Models` (fechas de evento como texto "YYYY-MM-DD").
+- **Datos iniciales** exportados del React a `database/data/*.json`
+  (catálogo de 9 servicios, 27 paquetes y 10 extras; datos del estudio;
+  promociones; textos de la web) y `DatabaseSeeder` que los carga sin pisar
+  lo editado (promociones y portafolio una sola vez). Fotos del portafolio
+  en `public/images/portafolio`.
+- `SettingsService`: datos del estudio, textos de la web y reglas del
+  calendario, completados con los valores iniciales.
+- 57 pruebas.
+
+### Hecho — Inicio de la sesión
 
 - Herramientas portátiles en `J:\AKStudios\herramientas` (no se instaló nada
   en Windows): PHP 8.4.28 (la versión del hosting) con las extensiones del
@@ -27,13 +43,14 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
 
 ### Siguiente paso
 
-1. Trasladar el resto de reglas de `codigo/packages/core`: disponibilidad,
-   estados de cotizaciones y reservas, pagos, clientes, reportes,
-   recordatorios, contratos y galerías.
-2. Modelos y datos iniciales (catálogo, textos de la web, portafolio).
-3. Web pública con el mismo diseño (Tailwind con los colores de la marca).
+Etapa 2 — Web pública con el mismo diseño: Tailwind con los colores de la
+marca, cabecera y pie, portada por bloques, servicios, paquetes,
+portafolio, historia, contacto, cotizador y reservas con disponibilidad.
 
 ### Pendiente del dueño
+
+- [ ] Crear el repositorio privado `AKStudios-php` en GitHub (github.com/new)
+      para el respaldo del código PHP.
 
 - [ ] Respuesta del ticket de HostGator (SSH, Node.js y límites). Ya no
       decide el camino, pero el SSH facilitaría subir y actualizar.

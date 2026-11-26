@@ -1,0 +1,222 @@
+{
+  "pages": {
+    "servicios": {
+      "eyebrow": "Servicios",
+      "title": "Fotografía y video con identidad propia",
+      "description": "Elige el tipo de servicio y cotiza en minutos. Cada propuesta se adapta a tu evento.",
+      "seo": "Fotografía y video en Cajamarca: estudio, infantil, eventos, bodas, quinceaños, bautizos y marca personal.",
+      "closingTitle": "¿No encuentras lo que buscas?",
+      "closingText": "Cuéntanos tu idea y armamos una propuesta personalizada."
+    },
+    "portafolio": {
+      "eyebrow": "Portafolio",
+      "title": "Historias que ya contamos",
+      "description": "Una selección de sesiones y eventos publicados con autorización de nuestros clientes.",
+      "seo": "Sesiones y eventos fotografiados por AK JhamilMc Studios.",
+      "closingTitle": "",
+      "closingText": ""
+    },
+    "paquetes": {
+      "eyebrow": "Paquetes",
+      "title": "Precios claros, sin sorpresas",
+      "description": "Elige la categoría, compara paquetes y personalízalo con extras en el cotizador.",
+      "seo": "Paquetes de fotografía y video en Cajamarca con precios, duración y plazos de entrega.",
+      "closingTitle": "",
+      "closingText": ""
+    },
+    "cotizar": {
+      "eyebrow": "Cotizador",
+      "title": "Arma tu cobertura",
+      "description": "Elige un paquete, suma extras y mira el total estimado al instante.",
+      "seo": "Arma tu paquete y conoce el total estimado al instante.",
+      "closingTitle": "",
+      "closingText": ""
+    },
+    "reservar": {
+      "eyebrow": "Reservas",
+      "title": "Elige tu fecha y empieza a crear un recuerdo eterno.",
+      "description": "Mira los días disponibles, elige el tuyo y cuéntanos tu idea. Te confirmamos por WhatsApp.",
+      "seo": "Consulta las fechas disponibles y solicita tu sesión o evento con AK JhamilMc Studios.",
+      "closingTitle": "",
+      "closingText": ""
+    },
+    "contacto": {
+      "eyebrow": "Contacto",
+      "title": "Hablemos de tu evento",
+      "description": "Respondemos por WhatsApp de forma rápida y personal.",
+      "seo": "Escríbenos por WhatsApp o correo: AK JhamilMc Studios, fotografía y video en Cajamarca.",
+      "closingTitle": "",
+      "closingText": ""
+    },
+    "historia": {
+      "eyebrow": "Nuestra historia",
+      "title": "Detrás del lente",
+      "description": "",
+      "seo": "AK: April Kamethsa y Aperture Kapture. Dos significados, una sola visión.",
+      "closingTitle": "¿Hacemos eterna tu historia?",
+      "closingText": "Escríbenos y conversemos sobre tu sesión o evento."
+    }
+  },
+  "hero": {
+    "eyebrow": "Fotografía & video · Cajamarca",
+    "title": "Tu historia merece sentirse para siempre",
+    "highlight": "para siempre",
+    "subtitle": "Fotografía y video para bodas, cumpleaños, bautizos, quinceañeros, familias, marcas y todos los momentos que quieres guardar.",
+    "primaryCta": {
+      "label": "Reserva tu fecha",
+      "href": "/reservar-sesion"
+    },
+    "secondaryCta": {
+      "label": "Ver paquetes",
+      "href": "/paquetes"
+    }
+  },
+  "home": [
+    {
+      "id": "hero",
+      "enabled": true,
+      "eyebrow": "",
+      "title": "",
+      "description": ""
+    },
+    {
+      "id": "ticker",
+      "enabled": true,
+      "eyebrow": "",
+      "title": "",
+      "description": ""
+    },
+    {
+      "id": "promotions",
+      "enabled": true,
+      "eyebrow": "Promociones",
+      "title": "Campañas de temporada",
+      "description": ""
+    },
+    {
+      "id": "services",
+      "enabled": true,
+      "eyebrow": "Servicios",
+      "title": "Lo que hacemos",
+      "description": "Desde una sesión en estudio hasta la cobertura completa de tu gran día."
+    },
+    {
+      "id": "portfolio",
+      "enabled": true,
+      "eyebrow": "Portafolio",
+      "title": "Historias completas, no fotos sueltas",
+      "description": ""
+    },
+    {
+      "id": "story",
+      "enabled": true,
+      "eyebrow": "",
+      "title": "",
+      "description": ""
+    },
+    {
+      "id": "packages",
+      "enabled": true,
+      "eyebrow": "Paquetes",
+      "title": "Elige tu cobertura",
+      "description": "Precios claros, duración y plazo de entrega. Si necesitas algo distinto, lo armamos contigo."
+    },
+    {
+      "id": "process",
+      "enabled": true,
+      "eyebrow": "Cómo trabajamos",
+      "title": "Simple, de principio a fin",
+      "description": ""
+    },
+    {
+      "id": "testimonials",
+      "enabled": true,
+      "eyebrow": "Experiencias",
+      "title": "Lo que dicen nuestros clientes",
+      "description": ""
+    },
+    {
+      "id": "faq",
+      "enabled": true,
+      "eyebrow": "Preguntas frecuentes",
+      "title": "Resolvemos tus dudas",
+      "description": ""
+    },
+    {
+      "id": "cta",
+      "enabled": true,
+      "eyebrow": "",
+      "title": "",
+      "description": "Cuéntanos tu idea y te enviamos una propuesta a medida. Sin compromiso."
+    }
+  ],
+  "story": {
+    "eyebrow": "Nuestra historia",
+    "title": "Una marca nacida",
+    "highlight": "desde lo personal.",
+    "intro": "AK une una historia familiar con una mirada creativa. Esa doble raíz guía la manera en la que observamos, iluminamos y preservamos cada momento.",
+    "pillars": [
+      {
+        "title": "April Kamethsa",
+        "text": "April Kamethsa representa el origen y el corazón de nuestra marca: una inspiración familiar que nos recuerda que cada momento es irrepetible. Por eso trabajamos con dedicación, sensibilidad y responsabilidad, cuidando cada detalle para transformar tus recuerdos en imágenes que podrás revivir toda la vida."
+      },
+      {
+        "title": "Aperture Kapture",
+        "text": "En Aperture Kapture no solo tomamos fotografías y grabamos videos: contamos historias reales. Nos comprometemos con cada evento desde la planificación hasta la entrega final, ofreciendo una atención cercana, cobertura profesional y una edición cuidadosamente realizada. Puedes confiar en nosotros para capturar tus momentos más importantes con naturalidad, emoción y la calidad que merecen."
+      }
+    ],
+    "badge": {
+      "title": "AK",
+      "text": "Dos significados. Una sola visión."
+    },
+    "quote": "No fotografiamos únicamente cómo se veía el momento, sino cómo se sintió."
+  },
+  "process": [
+    {
+      "title": "Cuéntanos tu idea",
+      "text": "Nos escribes por WhatsApp o desde la web y conversamos sobre lo que imaginas."
+    },
+    {
+      "title": "Definimos tu propuesta",
+      "text": "Te recomendamos el paquete ideal o armamos uno a tu medida."
+    },
+    {
+      "title": "Reservas tu fecha",
+      "text": "Con el adelanto del 50 % tu fecha queda confirmada."
+    },
+    {
+      "title": "Vivimos tu evento",
+      "text": "Cubrimos cada momento con discreción y atención al detalle."
+    },
+    {
+      "title": "Recibes tus recuerdos",
+      "text": "Eliges tus fotos favoritas y te entregamos todo editado."
+    }
+  ],
+  "faqs": [
+    {
+      "q": "¿Cómo reservo mi fecha?",
+      "a": "Envía tu solicitud desde la web o por WhatsApp. Revisamos la disponibilidad y te confirmamos. La fecha queda separada con el adelanto del 50 %; llenar el formulario no realiza pagos ni confirma la fecha automáticamente."
+    },
+    {
+      "q": "¿Las fotos se entregan editadas?",
+      "a": "Sí. Cada paquete incluye edición profesional y su propio plazo de entrega en días hábiles."
+    },
+    {
+      "q": "¿Cómo elijo mis fotografías?",
+      "a": "Te compartimos una galería privada donde marcas tus favoritas y confirmas tu selección definitiva antes de la edición final."
+    },
+    {
+      "q": "¿En cuánto tiempo recibo mis fotos y videos?",
+      "a": "Depende del paquete: desde 5 días hábiles en sesiones cortas hasta 30 días hábiles en coberturas completas."
+    },
+    {
+      "q": "¿La movilidad está incluida?",
+      "a": "Depende del lugar del evento. Los precios pueden variar por fecha, movilidad, tiempo de cobertura y condiciones de cada evento; te lo indicamos antes de confirmar."
+    },
+    {
+      "q": "¿Puedo pedir algo diferente a los paquetes?",
+      "a": "¡Claro! Elige «Propuesta a medida» en el cotizador, cuéntanos lo que necesitas y te enviamos una propuesta personalizada."
+    }
+  ]
+}

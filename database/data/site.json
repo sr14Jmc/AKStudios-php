@@ -1,0 +1,26 @@
+{
+  "name": "AK JhamilMc Studios",
+  "tagline": "Fotografía que cuenta historias",
+  "motto": "Lo vives una vez. Nosotros lo hacemos eterno.",
+  "description": "Estudio de fotografía y video en Cajamarca, Perú. Bodas, quinceaños, bautizos, cumpleaños, sesiones infantiles, familiares y de marca personal.",
+  "city": "Cajamarca, Perú",
+  "email": "contacto@jhamilmc.com",
+  "phones": [
+    {
+      "label": "WhatsApp principal",
+      "display": "+51 953 119 385",
+      "e164": "51953119385"
+    },
+    {
+      "label": "WhatsApp secundario",
+      "display": "+51 921 595 256",
+      "e164": "51921595256"
+    }
+  ],
+  "socials": {
+    "instagram": "",
+    "facebook": "",
+    "tiktok": "",
+    "youtube": ""
+  }
+}

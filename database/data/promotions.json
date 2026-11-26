@@ -1,0 +1,30 @@
+[
+  {
+    "title": "Sesiones de Halloween",
+    "description": "Sesión fotográfica temática de Halloween. Consulta disponibilidad y detalles por WhatsApp.",
+    "status": "publicada",
+    "startsOn": "2026-10-01",
+    "endsOn": "2026-10-31",
+    "datesConfirmed": false,
+    "priceCents": 15000,
+    "regularPriceCents": 26000,
+    "ctaLabel": "Reservar mi sesión",
+    "ctaHref": "/reservar-sesion?servicio=estudio",
+    "image": null,
+    "sortOrder": 1
+  },
+  {
+    "title": "Sesiones Navideñas",
+    "description": "Sesión fotográfica temática de Navidad, ideal para tus recuerdos de fin de año. Consulta disponibilidad y detalles por WhatsApp.",
+    "status": "publicada",
+    "startsOn": "2026-10-15",
+    "endsOn": "2026-12-24",
+    "datesConfirmed": false,
+    "priceCents": 15000,
+    "regularPriceCents": 26000,
+    "ctaLabel": "Reservar mi sesión",
+    "ctaHref": "/reservar-sesion?servicio=estudio",
+    "image": null,
+    "sortOrder": 2
+  }
+]
