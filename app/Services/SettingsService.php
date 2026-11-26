@@ -68,7 +68,7 @@ class SettingsService
     /** Reglas del calendario (guardadas + por defecto). */
     public function availabilityRules(): array
     {
-        return Availability::rules($this->raw('availability')['rules'] ?? null);
+        return Availability::rules($this->raw('availability'));
     }
 
     /** Textos de la web: lo guardado completado con los textos iniciales. */

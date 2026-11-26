@@ -13,6 +13,9 @@ use App\Domain\Money;
 
 final class Ui
 {
+    /** Estilo común de inputs, selects y textareas de los formularios de la web. */
+    public const INPUT = 'w-full rounded-xl border border-border bg-background px-4 py-3 text-text placeholder:text-muted/60 focus:border-primary focus:outline-none [color-scheme:dark] disabled:opacity-50';
+
     private const BUTTON_BASE = 'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-50';
 
     private const BUTTON_VARIANTS = [

@@ -4,6 +4,38 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
 
 ## Sesión 1 — 26 nov 2026
 
+### Hecho — Etapa 2 completa (web pública)
+
+- **Páginas de contenido** con el mismo diseño del React: portada por
+  bloques (en el orden y con las secciones que se elijan en el panel),
+  servicios, portafolio, nuestra historia, paquetes, contacto y 404.
+- **Cotizador** (`/cotizar`, acepta `?paquete=` y `?categoria=`): servicio,
+  paquete o propuesta a medida, extras con cantidad, resumen con total,
+  adelanto y saldo en vivo, datos del evento. El servidor recalcula el
+  precio con el catálogo (`QuoteService`), guarda la copia congelada y da el
+  código `AK-COT-2026-0001`.
+- **Reserva** (`/reservar-sesion`, acepta `?servicio=`): calendario con
+  cupos por día (cambia de mes sin recargar), formulario y aviso con el
+  código `AK-AAMMDD-NNN`. Al guardar se vuelve a comprobar la fecha con un
+  candado por día (`RequestService::lockDay`), así no se supera el cupo
+  aunque dos personas envíen a la vez.
+- **Consulta tu reserva**: código + WhatsApp → etapa de la solicitud, sin
+  datos personales.
+- Común a ambos: validación con mensajes en español (navegador y servidor),
+  campo trampa antispam, clave para no duplicar con doble clic, ficha de
+  cliente por teléfono, historial "Solicitud web", límite de intentos por
+  formulario y, si el servidor no responde, envío por WhatsApp.
+- 68 pruebas. Probado en Edge (computadora y celular): envíos reales,
+  errores, cupo lleno, consulta buena y mala; sin errores de consola ni
+  desbordes.
+- La base local (`database/database.sqlite`) tiene algunas solicitudes de
+  prueba a nombre de "Cliente de Prueba Web"; sirven para el panel.
+
+### Siguiente paso
+
+Etapa 3 — Panel I: ingreso del equipo, usuarios, cotizaciones, reservas,
+clientes, pagos y calendario.
+
 ### Hecho — Etapa 1 completa (base)
 
 - **Todas las reglas del negocio** de `codigo/packages/core` trasladadas a
@@ -41,17 +73,9 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
 - `docs/PLAN.md` con las decisiones, las equivalencias React → PHP y las 6
   etapas.
 
-### Siguiente paso
-
-Etapa 2 — Web pública con el mismo diseño: Tailwind con los colores de la
-marca, cabecera y pie, portada por bloques, servicios, paquetes,
-portafolio, historia, contacto, cotizador y reservas con disponibilidad.
-
 ### Pendiente del dueño
 
-- [ ] Crear el repositorio privado `AKStudios-php` en GitHub (github.com/new)
-      para el respaldo del código PHP.
-
+- [x] Crear el repositorio privado `AKStudios-php` en GitHub.
 - [ ] Respuesta del ticket de HostGator (SSH, Node.js y límites). Ya no
       decide el camino, pero el SSH facilitaría subir y actualizar.
 - [ ] Más adelante: crear un subdominio de prueba (p. ej.
