@@ -44,4 +44,20 @@ class ClientService
             'email' => $email,
         ])->id;
     }
+
+    /**
+     * Busca por nombre (sin importar tildes ni mayúsculas), WhatsApp, DNI o
+     * correo. El directorio de un estudio es pequeño: se filtra en PHP con
+     * la misma regla de la versión React (Domain\Clients::matchesSearch).
+     *
+     * @return \Illuminate\Support\Collection<int, Client>
+     */
+    public function search(string $query, ?int $limit = null): \Illuminate\Support\Collection
+    {
+        $found = Client::query()->orderBy('full_name')->get()
+            ->filter(fn (Client $c) => Clients::matchesSearch([$c->full_name, $c->phone, $c->document_id, $c->email, $c->client_code], $query))
+            ->values();
+
+        return $limit ? $found->take($limit)->values() : $found;
+    }
 }

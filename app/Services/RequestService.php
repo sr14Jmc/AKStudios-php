@@ -55,6 +55,19 @@ class RequestService
         ]);
     }
 
+    /**
+     * Historial de una solicitud, del más antiguo al más reciente, con el
+     * nombre de quien hizo cada cambio (null = la web).
+     *
+     * @return \Illuminate\Support\Collection<int, RequestEvent>
+     */
+    public function events(string $requestType, string $requestId): \Illuminate\Support\Collection
+    {
+        return RequestEvent::query()->with('user:id,name')
+            ->where('request_type', $requestType)->where('request_id', $requestId)
+            ->orderBy('created_at')->get();
+    }
+
     /** Crea la fila si falta y la bloquea hasta el final de la transacción. */
     private function lockRow(string $scope): void
     {

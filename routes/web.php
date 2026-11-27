@@ -8,7 +8,10 @@
 
 use App\Http\Controllers\Panel\AccountController;
 use App\Http\Controllers\Panel\AuthController;
+use App\Http\Controllers\Panel\ClientController;
 use App\Http\Controllers\Panel\DashboardController;
+use App\Http\Controllers\Panel\QuoteController;
+use App\Http\Controllers\Panel\ReservationController;
 use App\Http\Controllers\Panel\TeamController;
 use App\Http\Controllers\Web\PageController;
 use App\Http\Controllers\Web\RequestController;
@@ -47,6 +50,22 @@ Route::prefix('panel')->name('panel.')->group(function () {
         Route::get('/', DashboardController::class)->name('home');
         Route::get('/cuenta', [AccountController::class, 'show'])->name('account');
         Route::put('/cuenta/contrasena', [AccountController::class, 'updatePassword'])->name('account.password');
+
+        Route::get('/cotizaciones', [QuoteController::class, 'index'])->name('quotes');
+        Route::get('/cotizaciones/nueva', [QuoteController::class, 'create'])->name('quotes.create');
+        Route::post('/cotizaciones', [QuoteController::class, 'store'])->name('quotes.store');
+        Route::get('/cotizaciones/{quote}', [QuoteController::class, 'show'])->name('quotes.show');
+        Route::put('/cotizaciones/{quote}/estado', [QuoteController::class, 'status'])->name('quotes.status');
+        Route::post('/cotizaciones/{quote}/reserva', [QuoteController::class, 'convert'])->name('quotes.convert');
+
+        Route::get('/reservas', [ReservationController::class, 'index'])->name('reservations');
+        Route::get('/reservas/{reservation}', [ReservationController::class, 'show'])->name('reservations.show');
+        Route::put('/reservas/{reservation}/estado', [ReservationController::class, 'status'])->name('reservations.status');
+        Route::put('/reservas/{reservation}/precio', [ReservationController::class, 'pricing'])->name('reservations.pricing');
+        Route::post('/reservas/{reservation}/pagos', [ReservationController::class, 'storePayment'])->name('reservations.payments.store');
+        Route::put('/pagos/{payment}/anular', [ReservationController::class, 'voidPayment'])->name('payments.void');
+
+        Route::get('/clientes/buscar', [ClientController::class, 'search'])->name('clients.search');
 
         Route::middleware('panel.admin')->group(function () {
             Route::get('/equipo', [TeamController::class, 'index'])->name('team');

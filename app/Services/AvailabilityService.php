@@ -103,6 +103,31 @@ class AvailabilityService
     }
 
     /**
+     * Versión para el equipo (al convertir una cotización): no exige la
+     * anticipación ni el horizonte de meses de la web, pero sí que la fecha
+     * no haya pasado, que el día no esté bloqueado ni sea no laborable y que
+     * quede cupo. Si el equipo necesita saltarse esto, lo hace con motivo.
+     *
+     * @throws RequestRejected
+     */
+    public function assertDateForStaff(string $date): void
+    {
+        $today = $this->today();
+        if (CalendarDate::compare($date, $today) < 0) {
+            throw new RequestRejected('DATE_TOO_SOON', 400, 'La fecha del evento ya pasó.', ['eventDate' => 'Fecha pasada']);
+        }
+        $rules = ['minNoticeDays' => 0, 'monthsAhead' => 1200] + $this->settings->availabilityRules();
+        [$booked, $blocked] = $this->occupancy($date, $date);
+        $day = Availability::evaluateDay($date, $rules, $booked[$date] ?? 0, isset($blocked[$date]), $today);
+        if ($day['status'] === 'bloqueado' || $day['status'] === 'no_laborable') {
+            throw new RequestRejected('DATE_BLOCKED', 409, 'Ese día está bloqueado o no es laborable.', ['eventDate' => 'Día no disponible']);
+        }
+        if ($day['status'] === 'ocupado') {
+            throw new RequestRejected('CAPACITY_UNAVAILABLE', 409, 'Ese día ya tiene el máximo de reservas.', ['eventDate' => 'Día sin cupos']);
+        }
+    }
+
+    /**
      * Solo la anticipación mínima (para cotizaciones, que no ocupan cupo).
      *
      * @throws RequestRejected

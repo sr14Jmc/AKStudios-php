@@ -9,8 +9,10 @@
  * Código público AK-AAMMDD-NNN (formato del sistema V4) con la fecha de
  * registro en Lima.
  *
- * Traslado de `createReservationRequest` y `lookupReservation` de
- * `reservations.service.ts`.
+ * En el panel: cambio de estado con historial.
+ *
+ * Traslado de `createReservationRequest`, `lookupReservation` y
+ * `changeReservationStatus` de `reservations.service.ts`.
  */
 
 namespace App\Services;
@@ -21,6 +23,7 @@ use App\Exceptions\RequestRejected;
 use App\Models\Category;
 use App\Models\Package;
 use App\Models\ReservationRequest;
+use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -121,5 +124,23 @@ class ReservationService
             'packageName' => $reservation->package_name,
             'updatedAt' => $reservation->updated_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * Cambia el estado de una reserva si la transición está permitida.
+     *
+     * @throws RequestRejected
+     */
+    public function changeStatus(ReservationRequest $reservation, string $to, User $user, ?string $note): void
+    {
+        DB::transaction(function () use ($reservation, $to, $user, $note) {
+            $current = ReservationRequest::query()->lockForUpdate()->findOrFail($reservation->id);
+            $from = $current->status;
+            if (! RequestStatus::canChangeReservation($from, $to)) {
+                throw new RequestRejected('INVALID_TRANSITION', 409, 'No se puede pasar de «'.RequestStatus::label($from).'» a «'.RequestStatus::label($to).'».');
+            }
+            $current->update(['status' => $to]);
+            $this->requests->recordEvent('reservation', $current->id, $from, $to, $note, $user->id);
+        });
     }
 }

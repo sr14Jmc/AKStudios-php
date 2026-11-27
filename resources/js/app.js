@@ -7,11 +7,13 @@
 import collapse from '@alpinejs/collapse';
 import Alpine from 'alpinejs';
 import { initApertureLogos } from './aperture';
+import { registerPanelComponents } from './panel';
 import { registerRequestForms } from './requests';
 
 window.Alpine = Alpine;
 Alpine.plugin(collapse);
 registerRequestForms(Alpine);
+registerPanelComponents(Alpine);
 
 /** Marca como visibles los bloques .reveal cuando entran en pantalla (una sola vez). */
 function initReveal() {
