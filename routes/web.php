@@ -8,6 +8,7 @@
 
 use App\Http\Controllers\Panel\AccountController;
 use App\Http\Controllers\Panel\AuthController;
+use App\Http\Controllers\Panel\CalendarController;
 use App\Http\Controllers\Panel\ClientController;
 use App\Http\Controllers\Panel\DashboardController;
 use App\Http\Controllers\Panel\QuoteController;
@@ -65,7 +66,19 @@ Route::prefix('panel')->name('panel.')->group(function () {
         Route::post('/reservas/{reservation}/pagos', [ReservationController::class, 'storePayment'])->name('reservations.payments.store');
         Route::put('/pagos/{payment}/anular', [ReservationController::class, 'voidPayment'])->name('payments.void');
 
+        Route::get('/clientes', [ClientController::class, 'index'])->name('clients');
         Route::get('/clientes/buscar', [ClientController::class, 'search'])->name('clients.search');
+        Route::get('/clientes/nuevo', [ClientController::class, 'create'])->name('clients.create');
+        Route::post('/clientes', [ClientController::class, 'store'])->name('clients.store');
+        Route::get('/clientes/{client}', [ClientController::class, 'show'])->name('clients.show');
+        Route::get('/clientes/{client}/editar', [ClientController::class, 'edit'])->name('clients.edit');
+        Route::put('/clientes/{client}', [ClientController::class, 'update'])->name('clients.update');
+
+        Route::get('/calendario', [CalendarController::class, 'index'])->name('calendar');
+        Route::post('/calendario/bloqueos', [CalendarController::class, 'block'])->name('calendar.block');
+        Route::delete('/calendario/bloqueos/{block}', [CalendarController::class, 'unblock'])->name('calendar.unblock');
+        Route::get('/calendario/configuracion', [CalendarController::class, 'settings'])->name('calendar.settings');
+        Route::put('/calendario/configuracion', [CalendarController::class, 'saveSettings'])->name('calendar.settings.save');
 
         Route::middleware('panel.admin')->group(function () {
             Route::get('/equipo', [TeamController::class, 'index'])->name('team');

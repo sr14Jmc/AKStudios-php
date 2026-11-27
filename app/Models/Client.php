@@ -17,6 +17,14 @@ class Client extends Model
     /** Todo se asigna desde los servicios, que validan antes. */
     protected $guarded = [];
 
+    /**
+     * Estadísticas calculadas (no es columna): cotizaciones, reservas activas,
+     * última actividad y segmento. Las llena ClientService::withStats.
+     *
+     * @var array{quotes: int, reservations: int, lastActivity: ?string, segment: string}|null
+     */
+    public ?array $stats = null;
+
     /** @return array<string, string> */
     protected function casts(): array
     {

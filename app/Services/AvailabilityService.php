@@ -141,6 +141,86 @@ class AvailabilityService
     }
 
     /**
+     * Calendario del panel: estado de cada día con sus reservas (también las
+     * canceladas, para verlas) y su bloqueo.
+     *
+     * @return array<string, mixed>
+     */
+    public function adminMonth(string $month): array
+    {
+        $rules = $this->settings->availabilityRules();
+        $today = $this->today();
+        $dates = Availability::monthDates($month);
+        $reservations = ReservationRequest::query()->whereBetween('event_date', [$dates[0], end($dates)])
+            ->orderBy('start_time')->get(['id', 'code', 'status', 'client_name', 'service_name', 'start_time', 'event_date'])
+            ->groupBy(fn ($r) => substr((string) $r->event_date, 0, 10));
+        $blocks = CalendarBlock::query()->whereBetween('date', [$dates[0], end($dates)])->get()
+            ->keyBy(fn ($b) => substr((string) $b->date, 0, 10));
+        [$year, $monthNumber] = array_map('intval', explode('-', $month));
+
+        return [
+            'month' => $month,
+            'title' => ucfirst(CalendarDate::monthName($monthNumber)).' '.$year,
+            'today' => $today,
+            'maxPerDay' => $rules['maxPerDay'],
+            'days' => array_map(function (string $date) use ($rules, $today, $reservations, $blocks) {
+                $ofDay = $reservations[$date] ?? collect();
+                $block = $blocks[$date] ?? null;
+                $active = $ofDay->where('status', '!=', 'cancelada')->count();
+
+                return Availability::evaluateDay($date, $rules, $active, $block !== null, $today) + [
+                    'title' => CalendarDate::formatTitle($date),
+                    'active' => $active,
+                    'block' => $block ? ['id' => $block->id, 'reason' => $block->reason] : null,
+                    'reservations' => $ofDay->map(fn ($r) => [
+                        'id' => $r->id, 'code' => $r->code, 'status' => $r->status, 'statusLabel' => \App\Domain\RequestStatus::label($r->status),
+                        'clientName' => $r->client_name, 'serviceName' => $r->service_name, 'startTime' => $r->start_time,
+                    ])->values()->all(),
+                ];
+            }, $dates),
+        ];
+    }
+
+    /**
+     * Días bloqueados desde hoy, para la pantalla de configuración.
+     *
+     * @return \Illuminate\Support\Collection<int, CalendarBlock>
+     */
+    public function upcomingBlocks(): \Illuminate\Support\Collection
+    {
+        return CalendarBlock::query()->where('date', '>=', $this->today())->orderBy('date')->get();
+    }
+
+    /**
+     * Bloquea un día completo.
+     *
+     * @throws RequestRejected si ya estaba bloqueado o ya pasó
+     */
+    public function block(string $date, ?string $reason, string $userId): void
+    {
+        if (CalendarDate::compare($date, $this->today()) < 0) {
+            throw new RequestRejected('DATE_TOO_SOON', 400, 'Los días pasados no se pueden bloquear.');
+        }
+        try {
+            CalendarBlock::query()->create(['date' => $date, 'reason' => $reason, 'created_by' => $userId]);
+        } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+            throw new RequestRejected('CONFLICT', 409, 'Ese día ya está bloqueado.');
+        }
+    }
+
+    /**
+     * Guarda las reglas editadas en el panel (días de trabajo sin repetir y ordenados).
+     *
+     * @param  array<string, mixed>  $rules
+     */
+    public function saveRules(array $rules, string $userId): void
+    {
+        $days = array_values(array_unique(array_map('intval', $rules['workingDays'])));
+        sort($days);
+        $this->settings->put('availability', ['workingDays' => $days] + $rules, $userId);
+    }
+
+    /**
      * Reservas activas por fecha y días bloqueados dentro de un rango.
      *
      * @return array{0: array<string, int>, 1: array<string, true>}

@@ -45,6 +45,119 @@ class ClientService
         ])->id;
     }
 
+    /** Máximo de fichas que muestra el directorio. */
+    private const LIST_LIMIT = 300;
+
+    /**
+     * Directorio con búsqueda opcional, ordenado por actividad más reciente.
+     * Cada ficha lleva sus estadísticas (ver withStats).
+     *
+     * @return \Illuminate\Support\Collection<int, Client>
+     */
+    public function directory(?string $query = null): \Illuminate\Support\Collection
+    {
+        $found = trim((string) $query) !== '' ? $this->search($query) : Client::query()->get();
+        $this->withStats($found);
+
+        return $found->sortByDesc(fn (Client $c) => $c->stats['lastActivity'] ?? $c->created_at->format('Y-m-d'))
+            ->values()->take(self::LIST_LIMIT);
+    }
+
+    /**
+     * Ficha 360°: datos, cotizaciones, reservas, totales económicos de las
+     * reservas activas y posibles duplicados (mismo teléfono; nunca se
+     * fusionan solos, cap. 9.4).
+     *
+     * @return array<string, mixed>
+     */
+    public function detail(Client $client): array
+    {
+        $quotes = $client->quotes()->latest()->get();
+        $reservations = $client->reservations()->orderByDesc('event_date')->get();
+        $twins = $client->phone_key
+            ? Client::query()->where('phone_key', $client->phone_key)->whereKeyNot($client->id)->get()
+            : collect();
+        $this->withStats(collect([$client])->merge($twins));
+
+        $active = $reservations->where('status', '!=', 'cancelada');
+        $movements = \App\Models\PaymentMovement::query()->whereIn('reservation_id', $active->pluck('id'))->get()->groupBy('reservation_id');
+        $contracted = $paid = $balance = 0;
+        foreach ($active as $r) {
+            $s = \App\Domain\Payments::summarize($r->pricing['totalCents'] ?? null, $r->pricing['depositCents'] ?? null,
+                ($movements[$r->id] ?? collect())->map(fn ($m) => ['kind' => $m->kind, 'amountCents' => $m->amount_cents, 'voided' => $m->voided_at !== null]));
+            $contracted += $r->pricing['totalCents'] ?? 0;
+            $paid += $s['netCents'];
+            $balance += max($s['balanceCents'] ?? 0, 0);
+        }
+
+        return [
+            'client' => $client,
+            'quotes' => $quotes,
+            'convertedQuoteIds' => $reservations->pluck('quote_id')->filter()->flip(),
+            'reservations' => $reservations,
+            'contractedCents' => $contracted,
+            'paidCents' => $paid,
+            'balanceCents' => $balance,
+            'duplicates' => $twins,
+        ];
+    }
+
+    /**
+     * Crea o edita una ficha. Editar no cambia los datos de contacto
+     * copiados en solicitudes ya recibidas.
+     *
+     * @param  array{fullName: string, phone: string, email: ?string, documentId: ?string, notes: ?string}  $input
+     */
+    public function save(?Client $client, array $input): Client
+    {
+        $row = [
+            'full_name' => $input['fullName'],
+            'phone' => $input['phone'],
+            'phone_key' => Clients::phoneKey($input['phone']),
+            'email' => $input['email'] ?: null,
+            'document_id' => $input['documentId'] ?: null,
+            'notes' => $input['notes'] ?: null,
+        ];
+        if ($client) {
+            $client->update($row);
+
+            return $client;
+        }
+
+        return Client::query()->create($row);
+    }
+
+    /**
+     * Agrega a cada ficha `stats` = cotizaciones, reservas no canceladas,
+     * última actividad (fecha de evento más reciente) y segmento, con dos
+     * consultas agrupadas (no una por cliente). Compatible con MySQL 5.7.
+     *
+     * @param  \Illuminate\Support\Collection<int, Client>  $clients
+     */
+    public function withStats(\Illuminate\Support\Collection $clients): void
+    {
+        $ids = $clients->pluck('id')->all();
+        $quotes = \App\Models\QuoteRequest::query()->whereIn('client_id', $ids)
+            ->selectRaw('client_id, COUNT(*) AS n, MAX(event_date) AS last')->groupBy('client_id')->get()->keyBy('client_id');
+        $reservations = \App\Models\ReservationRequest::query()->whereIn('client_id', $ids)
+            ->selectRaw("client_id, SUM(CASE WHEN status <> 'cancelada' THEN 1 ELSE 0 END) AS n, MAX(event_date) AS last")
+            ->groupBy('client_id')->get()->keyBy('client_id');
+        $today = \App\Domain\CalendarDate::today(now());
+
+        foreach ($clients as $c) {
+            $q = $quotes[$c->id] ?? null;
+            $r = $reservations[$c->id] ?? null;
+            $last = collect([$q?->last, $r?->last])->filter()->map(fn ($d) => substr((string) $d, 0, 10))->sort()->last();
+            $count = (int) ($r?->n ?? 0);
+            $c->stats = [
+                'quotes' => (int) ($q?->n ?? 0),
+                'reservations' => $count,
+                'lastActivity' => $last,
+                'segment' => Clients::segment($count, $last, $today),
+            ];
+        }
+    }
+
     /**
      * Busca por nombre (sin importar tildes ni mayúsculas), WhatsApp, DNI o
      * correo. El directorio de un estudio es pequeño: se filtra en PHP con

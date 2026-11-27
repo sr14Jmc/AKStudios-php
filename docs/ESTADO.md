@@ -4,6 +4,43 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
 
 ## Sesión 1 — 26 nov 2026
 
+### Hecho — Etapa 3 completa (Panel I)
+
+El panel vive en `/panel` (misma aplicación que la web). Cuenta de prueba
+local: `admin@akstudios.local` / `ak-admin-2026` (solo en local; en el
+hosting se crea el titular con `php artisan ak:owner` y esa cuenta queda
+desactivada).
+
+- **Acceso**: ingreso con límite de intentos, "Solicitar acceso" (queda
+  pendiente hasta que el titular la aprueba), contraseña temporal
+  obligatoria al primer ingreso, Mi cuenta, sesiones de 7 días; una cuenta
+  desactivada pierde el acceso al instante.
+- **Equipo** (solo administradores): agregar persona con contraseña
+  temporal (para enviar por WhatsApp), aprobar/rechazar, roles,
+  desactivar, nueva contraseña temporal. Reglas: nadie se cambia a sí
+  mismo, siempre queda un administrador activo, la cuenta del titular
+  (ADMIN_EMAIL) no la cambia otro.
+- **Resumen**: cifras del día y últimas solicitudes.
+- **Cotizaciones**: lista con filtro, nueva cotización con hasta 4
+  alternativas (catálogo o a medida, extras, descuento, total en vivo,
+  búsqueda de clientes), detalle con WhatsApp, estado e historial, y
+  conversión en UNA reserva (alternativa, extras, descuento, recargo,
+  adelanto, cupos con excepción y motivo).
+- **Reservas**: lista, detalle, precio acordado, pagos y reembolsos (fecha
+  real, sin duplicar, anulación con motivo), estado e historial.
+- **Clientes**: directorio con búsqueda sin tildes, segmentos, ficha 360°
+  con totales y aviso de posibles duplicados, alta y edición.
+- **Calendario**: mes con cupos y reservas por día, bloquear/desbloquear
+  días, y configuración de disponibilidad que la web usa enseguida.
+- El menú muestra solo las secciones que ya existen (crece con las etapas).
+- 87 pruebas. Flujo completo probado en Edge (cotización con 2
+  alternativas → conversión → pago) sin errores.
+
+### Siguiente paso
+
+Etapa 4 — Panel II: PDF de cotización y constancia de pago, contratos,
+reportes y recordatorios (y su aviso en el Resumen).
+
 ### Hecho — Etapa 2 completa (web pública)
 
 - **Páginas de contenido** con el mismo diseño del React: portada por
@@ -30,11 +67,6 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
   desbordes.
 - La base local (`database/database.sqlite`) tiene algunas solicitudes de
   prueba a nombre de "Cliente de Prueba Web"; sirven para el panel.
-
-### Siguiente paso
-
-Etapa 3 — Panel I: ingreso del equipo, usuarios, cotizaciones, reservas,
-clientes, pagos y calendario.
 
 ### Hecho — Etapa 1 completa (base)
 
