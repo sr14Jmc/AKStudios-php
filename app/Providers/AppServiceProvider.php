@@ -35,5 +35,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('web-requests', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
         RateLimiter::for('booking-lookup', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
         RateLimiter::for('availability', fn (Request $r) => Limit::perMinute(60)->by($r->ip()));
+        // Ingreso al panel: 5 intentos por minuto por correo y equipo.
+        RateLimiter::for('panel-login', fn (Request $r) => Limit::perMinute(5)
+            ->by(strtolower((string) $r->input('email')).'|'.$r->ip())
+            ->response(fn () => back()->withInput($r->only('email'))->with('error', 'Demasiados intentos. Espera un minuto e inténtalo de nuevo.')));
     }
 }

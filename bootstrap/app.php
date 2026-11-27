@@ -11,7 +11,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Sin sesión, el panel lleva a su pantalla de ingreso; con sesión,
+        // las pantallas de ingreso llevan al resumen.
+        $middleware->redirectGuestsTo(fn () => route('panel.login'));
+        $middleware->redirectUsersTo(fn () => route('panel.home'));
+        $middleware->alias([
+            'panel' => \App\Http\Middleware\EnsureActiveMember::class,
+            'panel.password' => \App\Http\Middleware\RequirePasswordChange::class,
+            'panel.admin' => \App\Http\Middleware\EnsureAdmin::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

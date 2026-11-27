@@ -16,7 +16,53 @@ final class Ui
     /** Estilo común de inputs, selects y textareas de los formularios de la web. */
     public const INPUT = 'w-full rounded-xl border border-border bg-background px-4 py-3 text-text placeholder:text-muted/60 focus:border-primary focus:outline-none [color-scheme:dark] disabled:opacity-50';
 
-    private const BUTTON_BASE = 'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-50';
+    /** Inputs del panel (un poco más compactos que los de la web). */
+    public const PANEL_INPUT = 'w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-text placeholder:text-muted/60 focus:border-primary focus:outline-none [color-scheme:dark] disabled:opacity-50 aria-[invalid=true]:border-danger';
+
+    private const PANEL_BUTTON_BASE = 'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50';
+
+    private const PANEL_BUTTON_VARIANTS = [
+        'primary' => 'bg-primary text-on-primary hover:bg-primary-hover',
+        'outline' => 'border border-border text-text hover:border-primary hover:text-primary',
+        'ghost' => 'text-muted hover:bg-elevated hover:text-text',
+        'danger' => 'border border-danger/50 text-danger hover:bg-danger/10',
+    ];
+
+    /** Colores de la pastilla de cada estado de cotización o reserva. */
+    public const STATUS_TONES = [
+        'en_revision' => 'bg-warning/15 text-warning',
+        'nueva' => 'bg-warning/15 text-warning',
+        'enviada' => 'bg-sky-400/15 text-sky-300',
+        'contactada' => 'bg-sky-400/15 text-sky-300',
+        'pendiente' => 'bg-primary/15 text-primary',
+        'aceptada' => 'bg-success/15 text-success',
+        'confirmada' => 'bg-success/15 text-success',
+        'finalizada' => 'bg-text/10 text-text/80',
+        'rechazada' => 'bg-danger/15 text-danger',
+        'cancelada' => 'bg-danger/15 text-danger',
+        'vencida' => 'bg-text/10 text-muted',
+    ];
+
+    /** Clases de un botón del panel ("primary", "outline", "ghost" o "danger"). */
+    public static function panelButton(string $variant = 'primary', string $extra = ''): string
+    {
+        return trim(self::PANEL_BUTTON_BASE.' '.self::PANEL_BUTTON_VARIANTS[$variant].' '.$extra);
+    }
+
+    /** Fecha y hora cortas en Lima: "30 nov 2026, 14:05" (o solo la fecha). */
+    public static function dateTime(?\DateTimeInterface $moment, bool $withTime = true): string
+    {
+        if (! $moment) {
+            return '';
+        }
+        $months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
+        $d = \DateTimeImmutable::createFromInterface($moment)->setTimezone(new \DateTimeZone('America/Lima'));
+        $text = (int) $d->format('j').' '.$months[(int) $d->format('n') - 1].' '.$d->format('Y');
+
+        return $withTime ? $text.', '.$d->format('H:i') : $text;
+    }
+
+    private const BUTTON_BASE ='inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-50';
 
     private const BUTTON_VARIANTS = [
         // Dorado con texto negro: contraste AA garantizado.

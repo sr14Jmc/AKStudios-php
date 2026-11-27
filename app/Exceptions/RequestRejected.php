@@ -14,6 +14,8 @@ namespace App\Exceptions;
 
 use Exception;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class RequestRejected extends Exception
 {
@@ -31,9 +33,19 @@ class RequestRejected extends Exception
         parent::__construct($message);
     }
 
-    /** Laravel llama a este método para convertir la excepción en respuesta. */
-    public function render(): JsonResponse
+    /**
+     * Laravel llama a este método para convertir la excepción en respuesta:
+     * JSON para los formularios de la web; en el panel (formularios
+     * clásicos) vuelve a la pantalla anterior con el aviso y los campos marcados.
+     */
+    public function render(Request $request): JsonResponse|RedirectResponse
     {
+        if (! $request->expectsJson()) {
+            return back()->withInput($request->except(['password', 'currentPassword', 'newPassword', 'confirm']))
+                ->withErrors($this->fields)
+                ->with('error', $this->getMessage());
+        }
+
         return response()->json([
             'status' => 'invalid',
             'code' => $this->errorCode,
