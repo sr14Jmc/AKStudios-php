@@ -81,8 +81,13 @@
                                     <span class="font-semibold tabular-nums {{ $m->kind === 'reembolso' ? 'text-danger' : '' }}">{{ $m->kind === 'reembolso' ? '−' : '' }}{{ Ui::soles($m->amount_cents) }}</span>
                                 </div>
                                 <p class="mt-0.5 text-xs text-muted">{{ $m->user?->name ?? '—' }}{{ $m->note ? ' · '.$m->note : '' }}{{ $m->voided_at ? ' · Anulado: '.$m->void_reason : '' }}</p>
+                                <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+                                    {{-- Constancia en PDF (también de los anulados, marcada como ANULADO). --}}
+                                    <a href="{{ route('panel.payments.receipt', $m) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+                                        <x-lucide-file-down class="size-3.5" aria-hidden="true" /> Constancia PDF
+                                    </a>
                                 @if (! $m->voided_at)
-                                    <div x-data="{ open: false }" class="mt-1">
+                                    <div x-data="{ open: false }">
                                         <button type="button" x-show="!open" @click="open = true" class="text-xs text-danger hover:underline">Anular</button>
                                         <form x-cloak x-show="open" method="POST" action="{{ route('panel.payments.void', $m) }}" class="mt-2 flex flex-wrap items-center gap-2">
                                             @csrf
@@ -94,6 +99,7 @@
                                         </form>
                                     </div>
                                 @endif
+                                </div>
                             </li>
                         @endforeach
                     </ul>
@@ -165,6 +171,9 @@
                     @endif
                     <button type="submit" class="{{ Ui::panelButton('outline', 'w-full') }}"><x-lucide-save class="size-4" aria-hidden="true" /> {{ $pricing ? 'Actualizar precio' : 'Guardar precio' }}</button>
                 </form>
+            </x-panel.card>
+            <x-panel.card title="Contrato" id="contrato" class="scroll-mt-24">
+                @include('panel.contracts.card', ['contract' => $r->contract])
             </x-panel.card>
             <x-panel.card title="Cambiar estado">
                 <x-panel.status-changer :action="route('panel.reservations.status', $r)" :options="\App\Domain\RequestStatus::nextReservation($r->status)" />

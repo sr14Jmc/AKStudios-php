@@ -1,0 +1,17 @@
+{
+    "inter": {
+        "normal": "J:\\AKStudios\\codigo-php\\storage\\fonts\/inter_normal_9626ed33384014cb159fb02db5e93689",
+        "bold": "J:\\AKStudios\\codigo-php\\storage\\fonts\/inter_bold_1b95f5b576df85931782e499d0ea2519",
+        "italic": "J:\\AKStudios\\codigo-php\\storage\\fonts\/inter_italic_6243ba9643a88bf636212e778410e6c9",
+        "bold_italic": "inter_bold_italic_3d7132b249cf84e45e896d879b38dafb"
+    },
+    "inter semi": {
+        "normal": "inter_semi_normal_9f74cd23365e57c27c9dfb5a2811bf6e"
+    },
+    "playfair": {
+        "normal": "J:\\AKStudios\\codigo-php\\storage\\fonts\/playfair_normal_4d7a57efc7a4d69270940d36cc49c6b1",
+        "bold": "J:\\AKStudios\\codigo-php\\storage\\fonts\/playfair_bold_367b829133c6ab80a678b1e8dcea1a96",
+        "italic": "J:\\AKStudios\\codigo-php\\storage\\fonts\/playfair_italic_ba49045faf074d726316c4b6b6dffa31",
+        "bold_italic": "playfair_bold_italic_58e8aab8ab53bed462ec350ee885275a"
+    }
+}

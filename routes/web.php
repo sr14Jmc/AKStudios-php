@@ -10,7 +10,9 @@ use App\Http\Controllers\Panel\AccountController;
 use App\Http\Controllers\Panel\AuthController;
 use App\Http\Controllers\Panel\CalendarController;
 use App\Http\Controllers\Panel\ClientController;
+use App\Http\Controllers\Panel\ContractController;
 use App\Http\Controllers\Panel\DashboardController;
+use App\Http\Controllers\Panel\DocumentController;
 use App\Http\Controllers\Panel\QuoteController;
 use App\Http\Controllers\Panel\ReservationController;
 use App\Http\Controllers\Panel\TeamController;
@@ -58,6 +60,8 @@ Route::prefix('panel')->name('panel.')->group(function () {
         Route::get('/cotizaciones/{quote}', [QuoteController::class, 'show'])->name('quotes.show');
         Route::put('/cotizaciones/{quote}/estado', [QuoteController::class, 'status'])->name('quotes.status');
         Route::post('/cotizaciones/{quote}/reserva', [QuoteController::class, 'convert'])->name('quotes.convert');
+        Route::get('/cotizaciones/{quote}/pdf', [DocumentController::class, 'quote'])->name('quotes.pdf');
+        Route::get('/pagos/{payment}/constancia', [DocumentController::class, 'receipt'])->name('payments.receipt');
 
         Route::get('/reservas', [ReservationController::class, 'index'])->name('reservations');
         Route::get('/reservas/{reservation}', [ReservationController::class, 'show'])->name('reservations.show');
@@ -65,6 +69,10 @@ Route::prefix('panel')->name('panel.')->group(function () {
         Route::put('/reservas/{reservation}/precio', [ReservationController::class, 'pricing'])->name('reservations.pricing');
         Route::post('/reservas/{reservation}/pagos', [ReservationController::class, 'storePayment'])->name('reservations.payments.store');
         Route::put('/pagos/{payment}/anular', [ReservationController::class, 'voidPayment'])->name('payments.void');
+        Route::get('/reservas/{reservation}/contrato', [ContractController::class, 'edit'])->name('contracts.edit');
+        Route::put('/reservas/{reservation}/contrato', [ContractController::class, 'save'])->name('contracts.save');
+        Route::put('/contratos/{contract}/estado', [ContractController::class, 'status'])->name('contracts.status');
+        Route::get('/contratos/{contract}/pdf', [ContractController::class, 'pdf'])->name('contracts.pdf');
 
         Route::get('/clientes', [ClientController::class, 'index'])->name('clients');
         Route::get('/clientes/buscar', [ClientController::class, 'search'])->name('clients.search');
@@ -86,6 +94,8 @@ Route::prefix('panel')->name('panel.')->group(function () {
             Route::put('/equipo/{member}', [TeamController::class, 'update'])->name('team.update');
             Route::post('/equipo/{member}/contrasena', [TeamController::class, 'resetPassword'])->name('team.password');
             Route::delete('/equipo/{member}', [TeamController::class, 'destroy'])->name('team.destroy');
+            Route::get('/contrato', [ContractController::class, 'settings'])->name('contract');
+            Route::put('/contrato', [ContractController::class, 'saveSettings'])->name('contract.save');
         });
     });
 });

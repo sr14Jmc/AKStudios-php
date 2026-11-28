@@ -14,7 +14,7 @@
         $message = implode("\n", array_merge([
             'Hola '.explode(' ', $quote->client_name)[0].', te escribimos de AK JhamilMc Studios 📸',
             "Te compartimos tu cotización {$quote->code} para tu ".mb_strtolower($quote->event_type).' del '.Ui::date($quote->event_date).':',
-        ], $lines->all(), ['', 'Para separar tu fecha se requiere un adelanto. ¡Quedamos atentos!']));
+        ], $lines->all(), ['', 'Te adjuntamos el PDF con el detalle. Para separar tu fecha se requiere un adelanto. ¡Quedamos atentos!']));
         $whatsapp = \App\Domain\Contact::whatsappUrl($quote->client_phone, $message);
     @endphp
 
@@ -33,7 +33,7 @@
     </div>
 
     @if (session('created'))
-        <p class="mb-6 rounded-xl border border-success/40 bg-success/10 p-3 text-sm" role="status">Cotización creada. Envíala por WhatsApp con el botón de arriba.</p>
+        <p class="mb-6 rounded-xl border border-success/40 bg-success/10 p-3 text-sm" role="status">Cotización creada. Abre el PDF, descárgalo y envíalo por WhatsApp junto con el mensaje (botón de arriba).</p>
     @endif
 
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_360px]">
