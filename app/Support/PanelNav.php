@@ -50,11 +50,13 @@ final class PanelNav
     ];
 
     /**
-     * Grupos visibles para la persona, con la marca de la sección actual.
+     * Grupos visibles para la persona, con la marca de la sección actual y
+     * un contador opcional por ruta (p. ej. recordatorios pendientes).
      *
-     * @return list<array{title: string, items: list<array{url: string, label: string, icon: string, active: bool}>}>
+     * @param  array<string, int>  $badges
+     * @return list<array{title: string, items: list<array{url: string, label: string, icon: string, active: bool, badge: int}>}>
      */
-    public static function for(User $user): array
+    public static function for(User $user, array $badges = []): array
     {
         $groups = [];
         foreach (self::GROUPS as [$title, $adminOnly, $items]) {
@@ -68,7 +70,7 @@ final class PanelNav
                 }
                 // La sección queda marcada también en sus pantallas internas (panel.quotes.show…).
                 $active = $route === 'panel.home' ? request()->routeIs('panel.home') : request()->routeIs($route, $route.'.*');
-                $visible[] = ['url' => route($route), 'label' => $label, 'icon' => $icon, 'active' => $active];
+                $visible[] = ['url' => route($route), 'label' => $label, 'icon' => $icon, 'active' => $active, 'badge' => $badges[$route] ?? 0];
             }
             if ($visible) {
                 $groups[] = ['title' => $title, 'items' => $visible];

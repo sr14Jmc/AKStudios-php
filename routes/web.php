@@ -14,6 +14,8 @@ use App\Http\Controllers\Panel\ContractController;
 use App\Http\Controllers\Panel\DashboardController;
 use App\Http\Controllers\Panel\DocumentController;
 use App\Http\Controllers\Panel\QuoteController;
+use App\Http\Controllers\Panel\ReminderController;
+use App\Http\Controllers\Panel\ReportController;
 use App\Http\Controllers\Panel\ReservationController;
 use App\Http\Controllers\Panel\TeamController;
 use App\Http\Controllers\Web\PageController;
@@ -53,6 +55,9 @@ Route::prefix('panel')->name('panel.')->group(function () {
         Route::get('/', DashboardController::class)->name('home');
         Route::get('/cuenta', [AccountController::class, 'show'])->name('account');
         Route::put('/cuenta/contrasena', [AccountController::class, 'updatePassword'])->name('account.password');
+
+        Route::get('/recordatorios', [ReminderController::class, 'index'])->name('reminders');
+        Route::post('/recordatorios/atendido', [ReminderController::class, 'dismiss'])->name('reminders.dismiss');
 
         Route::get('/cotizaciones', [QuoteController::class, 'index'])->name('quotes');
         Route::get('/cotizaciones/nueva', [QuoteController::class, 'create'])->name('quotes.create');
@@ -94,6 +99,8 @@ Route::prefix('panel')->name('panel.')->group(function () {
             Route::put('/equipo/{member}', [TeamController::class, 'update'])->name('team.update');
             Route::post('/equipo/{member}/contrasena', [TeamController::class, 'resetPassword'])->name('team.password');
             Route::delete('/equipo/{member}', [TeamController::class, 'destroy'])->name('team.destroy');
+            Route::get('/reportes', [ReportController::class, 'index'])->name('reports');
+            Route::get('/reportes/pagos.csv', [ReportController::class, 'csv'])->name('reports.csv');
             Route::get('/contrato', [ContractController::class, 'settings'])->name('contract');
             Route::put('/contrato', [ContractController::class, 'saveSettings'])->name('contract.save');
         });

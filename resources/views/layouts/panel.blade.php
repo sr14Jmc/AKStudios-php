@@ -7,7 +7,13 @@
 --}}
 @php
     $user = auth()->user();
-    $nav = \App\Support\PanelNav::for($user);
+    // El contador del menú no debe tumbar el panel si algo falla al calcularlo.
+    try {
+        $reminderCount = app(\App\Services\ReminderService::class)->count();
+    } catch (\Throwable) {
+        $reminderCount = 0;
+    }
+    $nav = \App\Support\PanelNav::for($user, ['panel.reminders' => $reminderCount]);
     $logo = asset('images/brand/logo-horizontal-blanco-480.webp');
 @endphp
 <!DOCTYPE html>

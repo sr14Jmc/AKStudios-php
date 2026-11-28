@@ -29,6 +29,23 @@
         </a>
     @endif
 
+    @if (count($reminders) > 0)
+        @php $urgent = collect($reminders)->where('priority', 'alta')->count(); @endphp
+        <a href="{{ route('panel.reminders') }}" class="mb-6 block rounded-2xl border border-primary/40 bg-primary/10 p-4 transition-colors hover:border-primary sm:p-5">
+            <p class="flex items-center gap-2 font-semibold">
+                <x-lucide-bell-ring class="size-5 text-primary" aria-hidden="true" />
+                Para hoy: {{ count($reminders) }} {{ count($reminders) === 1 ? 'recordatorio' : 'recordatorios' }}
+                @if ($urgent > 0)<span class="rounded-full bg-danger/15 px-2 py-0.5 text-xs text-danger">{{ $urgent }} urgentes</span>@endif
+            </p>
+            <ul class="mt-2 space-y-1 text-sm text-text/85">
+                @foreach (array_slice($reminders, 0, 3) as $r)
+                    <li class="truncate">• {{ $r['title'] }}</li>
+                @endforeach
+            </ul>
+            <span class="mt-2 inline-block text-sm font-medium text-primary underline">Ver y enviar recordatorios</span>
+        </a>
+    @endif
+
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @foreach ($stats as [$route, $params, $label, $value, $icon, $highlight])
             @php $href = $link($route, $params); @endphp

@@ -2,6 +2,36 @@
 
 Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
 
+## Sesión 2 — 28 nov 2026
+
+### Hecho — Etapa 4 completa (Panel II)
+
+- **PDF** con dompdf (`app/Services/PdfService.php`): tipografías de la
+  marca (Inter y Playfair Display, OFL, convertidas a TTF) y logos en
+  `resources/pdf`; dompdf no lee internet ni ejecuta PHP del documento.
+  - Cotización: A4 horizontal con el diseño de los catálogos (portada,
+    resumen de alternativas, una hoja por alternativa, condiciones y cierre).
+  - Constancia de pago o reembolso: A5, con sello ANULADO si corresponde.
+- **Contratos**: preparar desde la reserva con la plantilla del estudio,
+  código Cliente AK, enviar por WhatsApp (pasa a "enviado"), aceptar
+  (bloquea con huella SHA-256), anular con motivo y rehacer (nueva versión);
+  PDF A4 igual al contrato actual; Ajustes → Contrato (solo administradores).
+- **Reportes** (solo administradores): atajos y rango propio, cobrado por
+  fecha real de pago (gráfico por día o mes), por medio de pago, reservas por
+  servicio, saldos por cobrar con recordatorio, exportación CSV.
+- **Recordatorios**: lista del día con filtro, "Enviar por WhatsApp" (deja
+  nota en el historial), "Hecho" y "Mañana"; aviso en el Resumen y contador
+  en el menú.
+- En el enlace "Reservas:" del PDF de la cotización sale `APP_URL`; en el
+  hosting debe ser el dominio real.
+- 93 pruebas.
+
+### Siguiente paso
+
+Etapa 5 — Contenido y galerías: catálogo (servicios, paquetes, extras,
+promociones), textos de la web, portafolio, testimonios, biblioteca de
+fotos, datos y redes, y galerías privadas para clientes.
+
 ## Sesión 1 — 26 nov 2026
 
 ### Hecho — Etapa 3 completa (Panel I)
@@ -35,11 +65,6 @@ desactivada).
 - El menú muestra solo las secciones que ya existen (crece con las etapas).
 - 87 pruebas. Flujo completo probado en Edge (cotización con 2
   alternativas → conversión → pago) sin errores.
-
-### Siguiente paso
-
-Etapa 4 — Panel II: PDF de cotización y constancia de pago, contratos,
-reportes y recordatorios (y su aviso en el Resumen).
 
 ### Hecho — Etapa 2 completa (web pública)
 

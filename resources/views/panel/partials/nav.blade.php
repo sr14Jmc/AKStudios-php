@@ -9,6 +9,9 @@
                         class="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors {{ $item['active'] ? 'bg-primary/15 text-primary' : 'text-text/80 hover:bg-elevated hover:text-text' }}">
                         <x-dynamic-component :component="'lucide-'.$item['icon']" class="size-[18px]" aria-hidden="true" />
                         {{ $item['label'] }}
+                        @if ($item['badge'] > 0)
+                            <span class="ml-auto rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold tabular-nums text-on-primary" aria-label="{{ $item['badge'] }} pendientes">{{ $item['badge'] }}</span>
+                        @endif
                     </a>
                 @endforeach
             </div>
