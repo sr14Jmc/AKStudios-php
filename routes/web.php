@@ -143,6 +143,8 @@ Route::prefix('panel')->name('panel.')->group(function () {
 
         // Galerías privadas
         Route::get('/galerias', [GalleryController::class, 'index'])->name('galleries');
+        Route::get('/galerias/nueva', [GalleryController::class, 'create'])->name('galleries.create');
+        Route::post('/galerias', [GalleryController::class, 'storeForClient'])->name('galleries.storeForClient');
         Route::post('/reservas/{reservation}/galeria', [GalleryController::class, 'store'])->name('galleries.store');
         Route::get('/galerias/{gallery}', [GalleryController::class, 'show'])->name('galleries.show');
         Route::put('/galerias/{gallery}', [GalleryController::class, 'update'])->name('galleries.update');

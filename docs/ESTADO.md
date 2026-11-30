@@ -15,7 +15,10 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
   2400 px, sin datos de ubicación) y queda en `public/uploads/media`; el
   selector de foto de cada formulario sube o elige de la biblioteca; no se
   puede borrar una foto en uso.
-- **Galerías privadas** (`/panel/galerias`, se crean desde la reserva):
+- **Galerías privadas** (`/panel/galerias`): se crean desde la reserva o con
+  «Nueva galería» para un cliente que contrató en persona o por WhatsApp
+  (sin reserva; si su número ya está en Clientes se usa su ficha). La ficha
+  del cliente lista sus galerías y tiene su propio botón «Nueva galería».
   - fotos de prueba con marca de agua en diagonal (1800 px) y fotos finales
     (3200 px), subida arrastrando varias a la vez;
   - estados: borrador → selección abierta → selección recibida → en
@@ -32,7 +35,7 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
 - Verificado en Edge (computadora y celular) con el flujo completo:
   crear → subir → abrir → clave → elegir → enviar → edición → finales →
   lista → descargar.
-- 105 pruebas.
+- 106 pruebas.
 
 ### Siguiente paso
 

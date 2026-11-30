@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Galerías privadas en el panel (SPEC cap. 36.8): lista, detalle con
+ * Galerías privadas en el panel (SPEC cap. 36.8): lista, nueva galería sin
+ * reserva (cliente que contrató en persona), detalle con
  * subida de fotos, estado, ajustes, enlace y clave para el cliente, lista de
  * elegidas en CSV, y fotos servidas solo al equipo.
  */
@@ -9,6 +10,8 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Panel\NewGalleryForm;
+use App\Models\Client;
 use App\Models\Gallery;
 use App\Models\GalleryPhoto;
 use App\Models\ReservationRequest;
@@ -34,7 +37,7 @@ class GalleryController extends Controller
     /** Detalle de una galería. */
     public function show(Gallery $gallery): View
     {
-        $gallery->load('reservation:id,code,client_name,client_phone');
+        $gallery->load(['reservation:id,code,client_name,client_phone', 'client:id,full_name,phone']);
         $this->galleries->withCounts(collect([$gallery]));
 
         return view('panel.galleries.show', [
@@ -42,6 +45,26 @@ class GalleryController extends Controller
             'photos' => $this->galleries->photos($gallery),
             'webUrl' => rtrim((string) config('app.url'), '/'),
         ]);
+    }
+
+    /**
+     * Formulario de nueva galería sin reserva. Con ?cliente=<id> (desde la
+     * ficha del cliente) llega con su nombre y WhatsApp ya escritos.
+     */
+    public function create(Request $request): View
+    {
+        $client = $request->filled('cliente') ? Client::query()->find($request->string('cliente')->toString()) : null;
+
+        return view('panel.galleries.create', ['client' => $client]);
+    }
+
+    /** Crea la galería para un cliente sin reserva y la abre. */
+    public function storeForClient(NewGalleryForm $request): RedirectResponse
+    {
+        $data = $request->payload();
+        $gallery = $this->galleries->createForClient($data['contact'], $data['title'], $data['selectionLimit'], $request->user());
+
+        return redirect()->route('panel.galleries.show', $gallery)->with('success', 'Galería creada. Sube las fotos de prueba y ábrela para el cliente.');
     }
 
     /** Crea la galería de una reserva y la abre. */
@@ -116,8 +139,9 @@ class GalleryController extends Controller
     {
         $reservationId = $gallery->reservation_id;
         $this->galleries->delete($gallery);
+        $back = $reservationId ? route('panel.reservations.show', $reservationId) : route('panel.galleries');
 
-        return redirect()->route('panel.reservations.show', $reservationId)->with('success', 'Galería eliminada.');
+        return redirect($back)->with('success', 'Galería eliminada.');
     }
 
     /** Foto para el equipo (?descargar=1 la baja como archivo). */

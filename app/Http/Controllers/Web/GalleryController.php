@@ -47,7 +47,7 @@ class GalleryController extends Controller
         return view('web.gallery.show', [
             'g' => $gallery,
             'token' => $token,
-            'firstName' => explode(' ', trim((string) $gallery->reservation?->client_name))[0] ?? '',
+            'firstName' => $gallery->clientFirstName(),
             'photos' => $this->galleries->photos($gallery, $kinds),
         ]);
     }

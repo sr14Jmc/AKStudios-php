@@ -10,6 +10,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Client;
 use App\Models\Gallery;
 use App\Models\GalleryPhoto;
 use App\Models\RequestEvent;
@@ -184,6 +185,46 @@ class GalleriesTest extends TestCase
         auth()->logout();
         $this->get($url)->assertSee('Galería no disponible');
         $this->get("/panel/galerias/{$g->id}/fotos/{$final->id}")->assertRedirect('/panel/login');
+    }
+
+    public function test_galeria_sin_reserva_para_cliente_en_persona(): void
+    {
+        $this->actingAs($this->user);
+        $this->get('/panel/galerias')->assertSee('Nueva galería');
+        $this->get('/panel/galerias/nueva')->assertOk()->assertSee('Para un cliente que contrató en persona');
+        $this->post('/panel/galerias', ['fullName' => '', 'phone' => 'abc', 'title' => '', 'selectionLimit' => 5])
+            ->assertSessionHasErrors(['fullName', 'phone', 'title']);
+
+        $this->post('/panel/galerias', ['fullName' => 'Marta Quispe', 'phone' => '+51 988 777 666', 'title' => 'Sesión familiar', 'selectionLimit' => 2]);
+        $g = Gallery::query()->sole();
+        $this->assertNull($g->reservation_id);
+        $client = Client::query()->sole();
+        $this->assertSame('Marta Quispe', $client->full_name);
+        $this->assertSame($client->id, $g->client_id);
+        $this->get("/panel/galerias/{$g->id}")->assertOk()->assertSee('Marta Quispe')->assertSee('wa.me/51988777666', false)->assertDontSee('Reserva ');
+        $this->get('/panel/galerias')->assertSee('Sin reserva');
+        $this->get("/panel/clientes/{$client->id}")->assertSee('Sesión familiar');
+        $this->get("/panel/galerias/nueva?cliente={$client->id}")->assertSee('value="Marta Quispe"', false);
+
+        // Mismo número: usa la misma ficha, no duplica.
+        $this->post('/panel/galerias', ['fullName' => 'Marta Q.', 'phone' => '988777666', 'title' => 'Segunda sesión', 'selectionLimit' => 0]);
+        $this->assertSame(1, Client::query()->count());
+
+        // El flujo completo funciona sin reserva (sin historial que anotar).
+        $this->post("/panel/galerias/{$g->id}/fotos", ['file' => $this->jpeg('A.jpg'), 'kind' => 'prueba'], ['Accept' => 'application/json'])->assertCreated();
+        $this->put("/panel/galerias/{$g->id}/estado", ['status' => 'abierta'])->assertSessionHas('success');
+        auth()->logout();
+        $url = "/galeria/{$g->token}";
+        $this->post($url, ['pin' => $g->pin]);
+        $this->get($url)->assertSee('Hola Marta');
+        $photo = GalleryPhoto::query()->where('gallery_id', $g->id)->value('id');
+        $this->postJson("{$url}/elegir", ['photoId' => $photo, 'picked' => true])->assertJson(['count' => 1]);
+        $this->post("{$url}/enviar")->assertRedirect($url);
+        $this->assertSame('enviada', $g->fresh()->status);
+        $this->assertSame(0, RequestEvent::query()->where('request_type', 'reservation')->where('note', 'like', '%Sesión familiar%')->count());
+
+        $this->actingAs($this->user)->put("/panel/galerias/{$g->id}/estado", ['status' => 'abierta', 'note' => 'Cambia una'])->assertSessionHas('success');
+        $this->delete("/panel/galerias/{$g->id}")->assertRedirect('/panel/galerias');
     }
 
     public function test_demasiadas_claves_equivocadas_bloquean(): void

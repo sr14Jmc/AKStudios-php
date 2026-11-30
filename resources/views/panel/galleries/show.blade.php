@@ -13,7 +13,8 @@
         $kind = in_array($g->status, ['en_edicion', 'lista'], true) ? 'final' : 'prueba';
         $picked = $g->selection_limit > 0 ? "{$g->counts['picked']} de {$g->selection_limit} elegidas" : "{$g->counts['picked']} elegidas";
         $url = $webUrl.'/galeria/'.$g->token;
-        $first = explode(' ', trim((string) $g->reservation?->client_name))[0] ?? '';
+        $first = $g->clientFirstName();
+        $phone = $g->clientPhone();
         $message = $g->status === 'lista'
             ? Galleries::deliveryMessage($first, $g->title, $url, $g->pin)
             : Galleries::galleryMessage($first, $g->title, $url, $g->pin, $g->selection_limit);
@@ -36,10 +37,22 @@
     @endphp
 
     <x-panel.page-title :title="$g->title">
-        <x-slot:back><x-panel.back-link :href="route('panel.reservations.show', $g->reservation_id)">Reserva {{ $g->reservation?->code }}</x-panel.back-link></x-slot:back>
+        <x-slot:back>
+            @if ($g->reservation)
+                <x-panel.back-link :href="route('panel.reservations.show', $g->reservation_id)">Reserva {{ $g->reservation->code }}</x-panel.back-link>
+            @else
+                <x-panel.back-link :href="route('panel.galleries')">Galerías</x-panel.back-link>
+            @endif
+        </x-slot:back>
     </x-panel.page-title>
     <p class="-mt-6 mb-8 flex flex-wrap items-center gap-2 text-muted">
-        <x-panel.gallery-status :status="$g->status" /> {{ $g->reservation?->client_name }} · {{ $picked }}
+        <x-panel.gallery-status :status="$g->status" />
+        @if ($g->client_id)
+            <a href="{{ route('panel.clients.show', $g->client_id) }}" class="hover:text-primary hover:underline">{{ $g->clientName() }}</a>
+        @else
+            {{ $g->clientName() }}
+        @endif
+        · {{ $picked }}
         @if ($g->submitted_at)<span class="text-sm">· selección enviada el {{ Ui::dateTime($g->submitted_at) }}</span>@endif
     </p>
 
@@ -174,8 +187,8 @@
                         <p class="rounded-xl border border-warning/40 bg-warning/10 p-3 text-xs">La web nueva aún no está en internet: este enlace solo abre en equipos conectados a tu WiFi. Al publicarla en el hosting, el enlace funcionará para todos.</p>
                     @endif
                     <div class="flex flex-wrap gap-2">
-                        @if ($g->reservation?->client_phone)
-                            <a href="{{ \App\Domain\Contact::whatsappUrl($g->reservation->client_phone, $message) }}" target="_blank" rel="noreferrer"
+                        @if ($phone !== '')
+                            <a href="{{ \App\Domain\Contact::whatsappUrl($phone, $message) }}" target="_blank" rel="noreferrer"
                                 class="{{ Ui::panelButton('primary', $g->status === 'borrador' ? 'pointer-events-none opacity-50' : '') }}" @if ($g->status === 'borrador') aria-disabled="true" @endif>
                                 <x-lucide-message-circle class="size-4" aria-hidden="true" /> Enviar por WhatsApp
                             </a>

@@ -3,13 +3,14 @@
 /**
  * Galerías privadas y selección de fotografías (SPEC cap. 16 a 18).
  *
- * - El estudio crea la galería de una reserva, sube fotos de prueba (con
+ * - El estudio crea la galería desde una reserva o directamente para un
+ *   cliente que contrató en persona (sin reserva), sube fotos de prueba (con
  *   marca de agua) y la abre para el cliente.
  * - El cliente entra con /galeria/<token> y su clave de 6 dígitos, marca sus
  *   fotos (el servidor confirma cada marca y el total real) y envía su
  *   selección definitiva, que queda bloqueada.
  * - Solo el estudio reabre una selección enviada, con motivo; la lista
- *   anterior queda en el historial de la reserva.
+ *   anterior queda en el historial de la reserva (si la galería tiene una).
  * - Al final sube las fotos finales (sin marca) y el enlace de entrega.
  *
  * Los archivos viven en storage/app/galleries/<galería>/ (carpeta privada:
@@ -41,7 +42,7 @@ class GalleryService
     /** Peso máximo de una foto subida. */
     public const MAX_UPLOAD_MB = 40;
 
-    public function __construct(private RequestService $requests) {}
+    public function __construct(private RequestService $requests, private ClientService $clients) {}
 
     /** Carpeta privada de una galería. */
     public function dir(string $galleryId): string
@@ -58,14 +59,16 @@ class GalleryService
     // ───────────────────────── Panel ─────────────────────────
 
     /**
-     * Galerías con su reserva y sus cantidades (prueba, final, elegidas).
+     * Galerías con su reserva, su cliente y sus cantidades (prueba, final,
+     * elegidas). Se pueden filtrar por reserva o por cliente.
      *
      * @return Collection<int, Gallery>
      */
-    public function list(?string $reservationId = null): Collection
+    public function list(?string $reservationId = null, ?string $clientId = null): Collection
     {
-        $galleries = Gallery::query()->with('reservation:id,code,client_name,client_phone')
+        $galleries = Gallery::query()->with(['reservation:id,code,client_name,client_phone', 'client:id,full_name,phone'])
             ->when($reservationId, fn ($q) => $q->where('reservation_id', $reservationId))
+            ->when($clientId, fn ($q) => $q->where('client_id', $clientId))
             ->orderByDesc('updated_at')->get();
         $this->withCounts($galleries);
 
@@ -108,9 +111,32 @@ class GalleryService
     /** Crea la galería de una reserva (en borrador, con enlace y clave nuevos). */
     public function create(ReservationRequest $reservation, string $title, int $limit, User $user): Gallery
     {
-        $gallery = Gallery::query()->create([
-            'reservation_id' => $reservation->id,
-            'client_id' => $reservation->client_id,
+        $gallery = $this->make($reservation->id, $reservation->client_id, $title, $limit, $user);
+        $this->note($gallery, "Galería creada: {$title}", $user->id);
+
+        return $gallery;
+    }
+
+    /**
+     * Crea una galería sin reserva, para un cliente que contrató en persona
+     * o por WhatsApp. Si su número ya está en Clientes se usa esa ficha; si
+     * no, se crea una nueva.
+     *
+     * @param  array{fullName: string, phone: string}  $contact
+     */
+    public function createForClient(array $contact, string $title, int $limit, User $user): Gallery
+    {
+        $clientId = $this->clients->ensureForContact($contact);
+
+        return $this->make(null, $clientId, $title, $limit, $user);
+    }
+
+    /** Guarda la galería nueva en borrador, con enlace secreto y clave de 6 dígitos. */
+    private function make(?string $reservationId, ?string $clientId, string $title, int $limit, User $user): Gallery
+    {
+        return Gallery::query()->create([
+            'reservation_id' => $reservationId,
+            'client_id' => $clientId,
             'title' => $title,
             'selection_limit' => $limit,
             'instructions' => '',
@@ -119,9 +145,15 @@ class GalleryService
             'pin' => str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT),
             'created_by' => $user->id,
         ]);
-        $this->requests->recordEvent('reservation', $reservation->id, $reservation->status, $reservation->status, "Galería creada: {$title}", $user->id);
+    }
 
-        return $gallery;
+    /** Anota un hecho de la galería en el historial de su reserva (si tiene una). */
+    private function note(Gallery $gallery, string $text, ?string $userId = null): void
+    {
+        $reservation = $gallery->reservation;
+        if ($reservation) {
+            $this->requests->recordEvent('reservation', $reservation->id, $reservation->status, $reservation->status, mb_substr($text, 0, 2000), $userId);
+        }
     }
 
     /** Cambia título, límite, indicaciones y enlace de entrega. */
@@ -168,8 +200,7 @@ class GalleryService
             $text .= ". {$note}";
         }
         $gallery->update(['status' => $to] + ($reopening ? ['submitted_at' => null] : []));
-        $reservation = $gallery->reservation;
-        $this->requests->recordEvent('reservation', $reservation->id, $reservation->status, $reservation->status, mb_substr($text, 0, 2000), $user->id);
+        $this->note($gallery, $text, $user->id);
     }
 
     /**
@@ -336,9 +367,7 @@ class GalleryService
         if ($updated === 0) {
             throw new RequestRejected('CONFLICT', 409, 'Tu selección ya fue enviada.');
         }
-        $reservation = $gallery->reservation;
-        $this->requests->recordEvent('reservation', $reservation->id, $reservation->status, $reservation->status,
-            "El cliente envió su selección de «{$gallery->title}»: {$count} fotos.");
+        $this->note($gallery, "El cliente envió su selección de «{$gallery->title}»: {$count} fotos.");
     }
 
     /** Nombres de los archivos elegidos, en orden. */

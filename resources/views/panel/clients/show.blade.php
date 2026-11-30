@@ -1,6 +1,6 @@
 {{--
     Ficha 360° del cliente (SPEC cap. 9.5 y 36.2): datos, totales económicos,
-    cotizaciones y reservas en un solo lugar, y aviso de posibles duplicados
+    cotizaciones, reservas y galerías en un solo lugar, y aviso de posibles duplicados
     (mismo teléfono) para que el equipo decida; nunca se fusionan solos.
     Traslado de ClientDetailView.tsx.
 --}}
@@ -75,6 +75,25 @@
                         @endforeach
                     </ul>
                 @endif
+            </x-panel.card>
+            <x-panel.card title="Galerías">
+                @php $galleries = app(\App\Services\GalleryService::class)->list(null, $client->id); @endphp
+                @if ($galleries->isNotEmpty())
+                    <ul class="mb-4 divide-y divide-border">
+                        @foreach ($galleries as $g)
+                            <li><a href="{{ route('panel.galleries.show', $g) }}" class="flex items-center justify-between gap-3 py-3 hover:text-primary">
+                                <span class="min-w-0">
+                                    <span class="block truncate font-medium">{{ $g->title }}</span>
+                                    <span class="block truncate text-xs text-muted">{{ $g->reservation?->code ?? 'Sin reserva' }} · {{ $g->counts['prueba'] }} fotos · {{ $g->counts['picked'] }} elegidas</span>
+                                </span>
+                                <x-panel.gallery-status :status="$g->status" />
+                            </a></li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p class="mb-4 text-sm text-muted">Sin galerías.</p>
+                @endif
+                <a href="{{ route('panel.galleries.create', ['cliente' => $client->id]) }}" class="{{ Ui::panelButton('outline') }}"><x-lucide-images class="size-4" aria-hidden="true" /> Nueva galería</a>
             </x-panel.card>
         </div>
         <x-panel.card title="Datos" class="xl:self-start">
