@@ -171,6 +171,28 @@ class PublicRequestsTest extends TestCase
         $this->getJson('/reservar-sesion/disponibilidad?mes=hola')->assertStatus(422);
     }
 
+    public function test_reserva_con_canje_de_vale(): void
+    {
+        $this->get('/reservar-sesion')->assertSee('Canjear vale')->assertSee('Código del vale');
+
+        // Sin código (o con un código raro) no se registra.
+        $this->postJson('/reservar-sesion', $this->reservation(['packageId' => 'canje-vale']))
+            ->assertStatus(422)->assertJsonPath('fields.voucherCode', 'Escribe el código de tu vale (letras y números)');
+        $this->postJson('/reservar-sesion', $this->reservation(['packageId' => 'canje-vale', 'voucherCode' => '<script>']))
+            ->assertStatus(422);
+
+        $code = $this->postJson('/reservar-sesion', $this->reservation(['packageId' => 'canje-vale', 'voucherCode' => '  ak  2026-015 ']))
+            ->assertCreated()->json('code');
+        $r = ReservationRequest::query()->sole();
+        $this->assertSame([null, 'Canje de vale', 'AK 2026-015'], [$r->package_id, $r->package_name, $r->voucher_code]);
+        $this->assertTrue(RequestEvent::query()->where('note', 'Solicitud web · canje de vale AK 2026-015')->exists());
+        $this->postJson('/reservar-sesion/consulta', ['code' => $code, 'phone' => '999111222'])->assertJsonPath('reservation.packageName', 'Canje de vale');
+
+        // Con un paquete normal el código del vale se ignora.
+        $this->postJson('/reservar-sesion', $this->reservation(['packageId' => 'boda-clasica', 'voucherCode' => 'X1X', 'eventDate' => '2026-12-13']))->assertCreated();
+        $this->assertNull(ReservationRequest::query()->where('event_date', '2026-12-13')->value('voucher_code'));
+    }
+
     public function test_consulta_de_reserva_sin_datos_personales(): void
     {
         $code = $this->postJson('/reservar-sesion', $this->reservation(['location' => 'Salón privado']))->json('code');

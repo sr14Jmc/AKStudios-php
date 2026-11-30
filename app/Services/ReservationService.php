@@ -19,6 +19,7 @@ namespace App\Services;
 
 use App\Domain\Clients;
 use App\Domain\RequestStatus;
+use App\Domain\Vouchers;
 use App\Exceptions\RequestRejected;
 use App\Models\Category;
 use App\Models\Package;
@@ -56,13 +57,16 @@ class ReservationService
         if (! $service) {
             throw new RequestRejected('VALIDATION_ERROR', 422, 'Revisa los datos marcados.', ['serviceId' => 'Servicio no válido']);
         }
-        $package = empty($data['packageId']) ? null : Package::query()
+        // "Canjear vale" no es un paquete del catálogo: queda con su código aparte.
+        $isVoucher = ($data['packageId'] ?? null) === Vouchers::PACKAGE_ID;
+        $voucher = $isVoucher ? Vouchers::normalize((string) ($data['voucherCode'] ?? '')) : null;
+        $package = empty($data['packageId']) || $isVoucher ? null : Package::query()
             ->whereKey($data['packageId'])->where('category_id', $service->id)->where('active', true)->first();
         $today = $this->availability->today();
         $date = $data['eventDate'];
 
         try {
-            return DB::transaction(function () use ($data, $service, $package, $today, $date, $key) {
+            return DB::transaction(function () use ($data, $service, $package, $voucher, $today, $date, $key) {
                 $this->requests->lockDay($date);
                 $this->availability->assertDateBookable($date);
 
@@ -72,7 +76,8 @@ class ReservationService
                     'service_id' => $service->id,
                     'service_name' => $service->name,
                     'package_id' => $package?->id,
-                    'package_name' => $package?->name,
+                    'package_name' => $voucher ? Vouchers::PACKAGE_NAME : $package?->name,
+                    'voucher_code' => $voucher,
                     'event_date' => $date,
                     'start_time' => $data['startTime'] ?? null,
                     'guests' => $data['guests'] ?? null,
@@ -84,7 +89,7 @@ class ReservationService
                     'client_id' => $this->clients->ensureForContact($data),
                     'idempotency_key' => $key,
                 ]);
-                $this->requests->recordEvent('reservation', $reservation->id, null, 'nueva', 'Solicitud web');
+                $this->requests->recordEvent('reservation', $reservation->id, null, 'nueva', $voucher ? "Solicitud web · canje de vale {$voucher}" : 'Solicitud web');
 
                 return ['code' => $reservation->code, 'status' => $reservation->status, 'duplicate' => false];
             });

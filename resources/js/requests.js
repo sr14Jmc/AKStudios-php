@@ -242,6 +242,7 @@ function bookingForm(config) {
         loadingMonth: false,
         serviceId: config.serviceId,
         packageId: '',
+        voucherCode: '',
         selected: null,
         errors: {},
         result: null,
@@ -251,11 +252,18 @@ function bookingForm(config) {
 
         init() {
             // Al cambiar de servicio se reinicia la elección de paquete.
-            this.$watch('serviceId', () => (this.packageId = ''));
+            // "Canjear vale" vale para cualquier servicio: esa elección se conserva.
+            this.$watch('serviceId', () => {
+                if (!this.isVoucher) this.packageId = '';
+            });
         },
 
         get servicePackages() {
             return config.packagesByService[this.serviceId] ?? [];
+        },
+        /** Eligió "Canjear vale" en vez de un paquete: pide el código. */
+        get isVoucher() {
+            return this.packageId === config.voucherId;
         },
         get savedCode() {
             return this.result?.status === 'saved' ? this.result.code : null;
@@ -341,6 +349,7 @@ function bookingForm(config) {
             const data = {
                 serviceId: this.serviceId,
                 packageId: this.packageId || null,
+                voucherCode: this.isVoucher ? this.voucherCode.trim().toUpperCase() : null,
                 eventDate: this.selected,
                 startTime: get('startTime') || null,
                 guests: optionalNumber(f.get('guests')),
@@ -358,6 +367,9 @@ function bookingForm(config) {
             if (!/^\+?[0-9\s-]{7,20}$/.test(data.phone)) errors.phone = 'Escribe un número de WhatsApp válido';
             if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) errors.email = 'Correo no válido';
             if (!data.serviceId) errors.serviceId = 'Elige un servicio';
+            if (this.isVoucher && !/^[A-Z0-9][A-Z0-9 -]{1,38}[A-Z0-9]$/.test(data.voucherCode)) {
+                errors.voucherCode = 'Escribe el código de tu vale (letras y números)';
+            }
             if (!data.acceptsTerms) errors.acceptsTerms = 'Debes aceptar las condiciones para enviar';
             this.errors = errors;
             if (Object.keys(errors).length) return;
@@ -378,7 +390,7 @@ function bookingForm(config) {
             const lines = [
                 this.savedCode ? `Hola AK Studios, registré la solicitud de reserva ${this.savedCode}:` : 'Hola AK Studios, quiero solicitar una reserva:',
                 `• Servicio: ${config.services[d.serviceId] ?? d.serviceId}`,
-                d.packageId ? `• Paquete: ${pkg?.name ?? d.packageId}` : null,
+                d.voucherCode ? `• Canje de vale: ${d.voucherCode}` : d.packageId ? `• Paquete: ${pkg?.name ?? d.packageId}` : null,
                 `• Fecha: ${formatDate(d.eventDate)}${d.startTime ? ` a las ${d.startTime}` : ''}`,
                 d.guests ? `• Invitados aprox.: ${d.guests}` : null,
                 d.location ? `• Lugar: ${d.location}` : null,

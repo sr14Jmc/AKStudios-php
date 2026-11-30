@@ -43,6 +43,7 @@
                 <x-panel.detail-list :items="[
                     'Servicio' => $r->service_name ?? $r->service_id,
                     'Paquete' => $r->package_name ?? 'Aún no lo decide',
+                    'Código del vale' => $r->voucher_code ? $r->voucher_code.' (verificar al confirmar)' : null,
                     'Fecha' => Ui::date($r->event_date),
                     'Hora aprox.' => $r->start_time ?? 'Por definir',
                     'Lugar' => $r->location,
