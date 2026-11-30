@@ -69,6 +69,11 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
   (miniaturas de 800 px) y visor a pantalla completa (1920 px, solo se
   descarga al abrirla). En el panel se suben varias fotos a la vez, se
   ordenan y se quitan. `/galerias/<sesión>` del WordPress redirige.
+- Sesiones públicas del WordPress migradas al portafolio (6 reales, 41
+  fotos; las 5 de demostración «Fotografía referencial» no se pasaron).
+  Se compararon con huella visual: 3 eran los mismos trabajos que ya
+  estaban (se unieron), se quitó una foto duplicada y quedaron 0 repetidas
+  en todo el portafolio. Los textos de cada sesión pasaron como historia.
 - 123 pruebas.
 
 ### Siguiente paso
