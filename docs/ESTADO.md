@@ -37,9 +37,25 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
   lista → descargar.
 - 106 pruebas.
 
+### Hecho — Etapa 6 (parte 1): web de prueba publicada
+
+- En línea en **https://akstudios.jhamilmc.com** (HostGator + Cloudflare,
+  PHP 8.4, MySQL 5.7). Detalles en `docs/DESPLIEGUE.md`.
+- Acceso por SSH con llave (sin contraseñas en el chat ni en el repo); las
+  contraseñas del `.env` las escribió el dueño desde cPanel.
+- Tablas, catálogo y cuenta del titular creados; la cuenta de prueba no
+  existe en el hosting. Buscadores bloqueados (noindex) mientras sea prueba.
+- Fotos de la web más livianas (1920 px, WebP 78: ~40 % menos). Fotos de
+  los 9 servicios y la promoción de Navidad importadas desde
+  `G:\001_Fotos\000_Exportadas General` con `ak:import-photos` (1.5 MB en total).
+- Publicar cambios: `bash scripts/publicar.sh`. Caché de un año para
+  estilos compilados y fotos de la biblioteca.
+- 109 pruebas.
+
 ### Siguiente paso
 
-Etapa 6 — Hosting y migración: subdominio de prueba en HostGator, base
+Etapa 6 (parte 2) — Respaldos automáticos, revisión del dueño en el
+subdominio y paso a jhamilmc.com. Antes: Hosting y migración: subdominio de prueba en HostGator, base
 MySQL, cron, respaldos (base + `storage/app/galleries` + `public/uploads`),
 migrar datos del WordPress y del React (las fotos `/api/media/<uuid>.webp`
 pasan a `/uploads/media/<uuid>.webp`), `APP_URL` con el dominio real y
