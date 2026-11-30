@@ -10,6 +10,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -29,6 +30,12 @@ class AppServiceProvider extends ServiceProvider
     {
         // MySQL 5.7 del hosting: índices de texto de 191 caracteres como máximo (utf8mb4).
         Schema::defaultStringLength(191);
+
+        // Si la web se publica con https, todos los enlaces y estilos salen con
+        // https aunque el hosting reciba la conexión de Cloudflare sin cifrar.
+        if (str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
 
         // Límites de intentos por visitante, cada formulario con su propio contador
         // (con "throttle:10,1" todas las rutas compartirían el mismo).
