@@ -6,11 +6,13 @@
  *   desactiva la cuenta de prueba. Se ejecuta al instalar en el hosting y
  *   cada vez que se cambie ADMIN_PASSWORD.
  * - ak:import-photos: sube fotos a la biblioteca (mismo proceso que el panel:
- *   WebP liviano, sin GPS) y las asigna a un servicio o promoción.
+ *   WebP liviano, sin GPS) y las asigna a un servicio, una promoción o un
+ *   trabajo nuevo del portafolio.
  */
 
 use App\Models\Category;
 use App\Models\MediaAsset;
+use App\Models\PortfolioItem;
 use App\Models\Promotion;
 use App\Services\MediaService;
 use App\Services\SettingsService;
@@ -32,7 +34,9 @@ Artisan::command('ak:owner', function (TeamService $team, SettingsService $setti
 
 /*
  * Lista JSON: [{"file": "ruta/foto.jpg", "alt": "Descripción", "category": "bodas"},
- *              {"file": "…", "alt": "…", "promotion": "Sesiones Navideñas"}, …]
+ *              {"file": "…", "alt": "…", "promotion": "Sesiones Navideñas"},
+ *              {"file": "…", "alt": "…", "portfolio": {"title": "…", "category": "Bodas",
+ *                "shape": "wide|tall|square", "onHome": false, "sortOrder": 20}}, …]
  * Una foto ya importada (mismo nombre original) no se duplica. Solo pone la
  * foto donde aún no hay una, salvo con --replace.
  */
@@ -54,6 +58,21 @@ Artisan::command('ak:import-photos {list : archivo JSON con las fotos} {--replac
         $asset = MediaAsset::query()->where('original_name', $name)->first()
             ?? $media->store((string) file_get_contents($path), $name, (string) ($item['alt'] ?? ''), null);
         $url = MediaService::url($asset->file_name);
+        if (isset($item['portfolio'])) {
+            // Trabajo nuevo del portafolio (una sola vez por foto).
+            $p = $item['portfolio'];
+            $exists = PortfolioItem::query()->where('image', $url)->exists();
+            if (! $exists) {
+                PortfolioItem::query()->create([
+                    'title' => $p['title'], 'category' => $p['category'], 'image' => $url,
+                    'shape' => in_array($p['shape'] ?? '', ['tall', 'wide', 'square'], true) ? $p['shape'] : 'square',
+                    'on_home' => (bool) ($p['onHome'] ?? false), 'active' => true, 'sort_order' => (int) ($p['sortOrder'] ?? 0),
+                ]);
+            }
+            $this->line(sprintf('%-32s %5d KB  %4d×%-4d → portafolio: %s%s', $name, round($asset->size_bytes / 1024), $asset->width, $asset->height, $p['title'], $exists ? ' (ya estaba)' : ''));
+
+            continue;
+        }
         $target = isset($item['category'])
             ? Category::query()->whereKey($item['category'])
             : (isset($item['promotion']) ? Promotion::query()->where('title', $item['promotion']) : null);

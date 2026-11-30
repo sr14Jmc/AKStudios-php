@@ -10,6 +10,7 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\MediaAsset;
+use App\Models\PortfolioItem;
 use App\Models\Promotion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -78,5 +79,20 @@ class ImportPhotosTest extends TestCase
         $this->assertSame('/uploads/media/otra.webp', Category::query()->find('bodas')->image);
         $this->artisan('ak:import-photos', ['list' => $list, '--replace' => true])->assertSuccessful();
         $this->assertSame('/uploads/media/'.$boda->file_name, Category::query()->find('bodas')->image);
+    }
+
+    public function test_crea_trabajos_del_portafolio_una_sola_vez(): void
+    {
+        $before = PortfolioItem::query()->count();
+        $list = $this->list([
+            ['file' => $this->jpeg('PB-91.JPG', 3000, 2000), 'alt' => 'Beso con la ciudad de fondo',
+                'portfolio' => ['title' => 'Pre boda en el mirador', 'category' => 'Bodas', 'shape' => 'wide', 'sortOrder' => 20]],
+        ]);
+
+        $this->artisan('ak:import-photos', ['list' => $list])->assertSuccessful();
+        $this->artisan('ak:import-photos', ['list' => $list])->expectsOutputToContain('ya estaba')->assertSuccessful();
+        $item = PortfolioItem::query()->where('title', 'Pre boda en el mirador')->sole();
+        $this->assertSame([$before + 1, 'wide', false, true], [PortfolioItem::query()->count(), $item->shape, (bool) $item->on_home, (bool) $item->active]);
+        $this->get('/portafolio')->assertSee('Pre boda en el mirador')->assertSee($item->image);
     }
 }
