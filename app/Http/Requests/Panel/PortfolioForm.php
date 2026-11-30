@@ -19,7 +19,9 @@ class PortfolioForm extends PanelFormRequest
         return [
             'title' => ['required', 'string', 'min:3', 'max:80'],
             'category' => ['required', 'string', 'min:2', 'max:40'],
-            'image' => ['required', ...array_slice($this->image(), 1)],
+            // Sin portada elegida se usa la primera foto de su galería.
+            'image' => ['nullable', ...array_slice($this->image(), 1)],
+            'story' => ['nullable', 'string', 'max:3000'],
             'shape' => ['required', 'in:tall,wide,square'],
             'sortOrder' => ['nullable', 'integer', 'min:0', 'max:999'],
         ];
@@ -31,7 +33,7 @@ class PortfolioForm extends PanelFormRequest
         return [
             'title.*' => 'Escribe un título (3 a 80 caracteres)',
             'category.*' => 'Indica el tipo de trabajo',
-            'image.required' => 'Elige una foto de la biblioteca',
+            'story.max' => 'Máximo 3000 caracteres',
             'shape.*' => 'Elige la forma',
             'sortOrder.*' => 'Un número de 0 a 999',
         ];
@@ -45,7 +47,8 @@ class PortfolioForm extends PanelFormRequest
         return [
             'title' => trim($v['title']),
             'category' => trim($v['category']),
-            'image' => trim($v['image']),
+            'image' => trim((string) ($v['image'] ?? '')),
+            'story' => $this->text($v['story'] ?? null),
             'shape' => $v['shape'],
             'onHome' => $this->boolean('onHome'),
             'active' => $this->boolean('active'),

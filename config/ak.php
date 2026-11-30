@@ -18,10 +18,12 @@ return [
     /**
      * Carpetas de archivos subidos. Vacío = la de siempre:
      * - media_dir: fotos de la web (public/uploads/media);
-     * - galleries_dir: galerías privadas (storage/app/galleries, no pública).
+     * - galleries_dir: galerías privadas (storage/app/galleries, no pública);
+     * - portfolio_dir: galerías públicas del portafolio (public/uploads/portfolio).
      */
     'media_dir' => env('AK_MEDIA_DIR', ''),
     'galleries_dir' => env('AK_GALLERIES_DIR', ''),
+    'portfolio_dir' => env('AK_PORTFOLIO_DIR', ''),
 
     /** Largo mínimo de las contraseñas del equipo (SPEC cap. 38). */
     'min_password' => 12,

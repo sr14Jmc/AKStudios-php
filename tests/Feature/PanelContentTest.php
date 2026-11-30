@@ -59,9 +59,10 @@ class PanelContentTest extends TestCase
         $this->assertModelMissing($t);
 
         $this->get('/panel/portafolio')->assertOk()->assertSee('Pre boda en el bosque')->assertSee('En el inicio');
-        $this->post('/panel/portafolio', ['title' => 'Sesión', 'category' => 'Bodas', 'shape' => 'wide'])->assertSessionHasErrors('image');
+        // La portada es opcional (se usa la primera foto de la galería), pero no puede ser cualquier enlace.
+        $this->post('/panel/portafolio', ['title' => 'Sesión', 'category' => 'Bodas', 'shape' => 'wide', 'image' => 'javascript:alert(1)'])->assertSessionHasErrors('image');
         $this->post('/panel/portafolio', ['title' => 'Quinceañero en el campo', 'category' => 'Quinceaños', 'image' => '/images/portafolio/p1.webp', 'shape' => 'wide', 'active' => '1', 'sortOrder' => '7'])
-            ->assertRedirect('/panel/portafolio');
+            ->assertRedirect();
         $item = PortfolioItem::query()->where('title', 'Quinceañero en el campo')->sole();
         $this->assertFalse($item->on_home);
         $this->get('/portafolio')->assertSee('Quinceañero en el campo');

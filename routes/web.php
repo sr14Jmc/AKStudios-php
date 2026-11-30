@@ -26,12 +26,16 @@ use App\Http\Controllers\Panel\ReservationController;
 use App\Http\Controllers\Panel\TeamController;
 use App\Http\Controllers\Panel\VoucherController;
 use App\Http\Controllers\Web\PageController;
+use App\Http\Controllers\Web\PortfolioController;
 use App\Http\Controllers\Web\RequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PageController::class, 'home'])->name('home');
 Route::get('/servicios', [PageController::class, 'inner'])->defaults('page', 'servicios')->name('services');
 Route::get('/portafolio', [PageController::class, 'inner'])->defaults('page', 'portafolio')->name('portfolio');
+Route::get('/portafolio/{slug}', [PortfolioController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('portfolio.show');
+// Direcciones de las sesiones del WordPress (/galerias/<sesión>).
+Route::get('/galerias/{slug?}', [PortfolioController::class, 'legacy'])->where('slug', '[A-Za-z0-9%-]+');
 Route::get('/nuestra-historia', [PageController::class, 'inner'])->defaults('page', 'historia')->name('story');
 Route::get('/paquetes', [PageController::class, 'inner'])->defaults('page', 'paquetes')->name('packages');
 Route::get('/contacto', [PageController::class, 'inner'])->defaults('page', 'contacto')->name('contact');
@@ -151,6 +155,9 @@ Route::prefix('panel')->name('panel.')->group(function () {
         Route::get('/portafolio/{item}', [ContentController::class, 'portfolioForm'])->name('portfolio.edit');
         Route::put('/portafolio/{item}', [ContentController::class, 'savePortfolio'])->name('portfolio.update');
         Route::delete('/portafolio/{item}', [ContentController::class, 'deletePortfolio'])->name('portfolio.destroy');
+        Route::post('/portafolio/{item}/fotos', [ContentController::class, 'uploadPortfolioPhoto'])->name('portfolio.photos.store');
+        Route::put('/portafolio/{item}/fotos/{photo}/mover', [ContentController::class, 'movePortfolioPhoto'])->name('portfolio.photos.move');
+        Route::delete('/portafolio/{item}/fotos/{photo}', [ContentController::class, 'deletePortfolioPhoto'])->name('portfolio.photos.destroy');
         Route::get('/textos', [ContentController::class, 'pages'])->name('pages');
         Route::put('/textos', [ContentController::class, 'savePages'])->name('pages.save');
         Route::get('/datos', [ContentController::class, 'site'])->name('site');

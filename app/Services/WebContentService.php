@@ -126,7 +126,8 @@ class WebContentService
      */
     public function portfolio(bool $all = true): Collection
     {
-        $items = $this->once('portfolio', fn () => PortfolioItem::query()->where('active', true)->orderBy('sort_order')->orderBy('created_at')->get());
+        // Con sus fotos: para el contador y la portada de respaldo (la primera foto).
+        $items = $this->once('portfolio', fn () => PortfolioItem::query()->with('photos')->where('active', true)->orderBy('sort_order')->orderBy('created_at')->get());
 
         return $all ? $items : $items->where('on_home', true)->take(8)->values();
     }

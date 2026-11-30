@@ -67,9 +67,14 @@ class ContentService
      */
     public function savePortfolioItem(?PortfolioItem $item, array $input): PortfolioItem
     {
+        // La dirección (/portafolio/<slug>) se fija al crearlo y no cambia, para no romper enlaces.
+        $slug = $item?->slug ?: app(PortfolioService::class)->slugFor($input['title'], $item?->id);
+
         return $this->save($item, PortfolioItem::class, [
             'title' => $input['title'],
+            'slug' => $slug,
             'category' => $input['category'],
+            'story' => $input['story'] ?? null,
             'image' => $input['image'],
             'shape' => $input['shape'],
             'on_home' => $input['onHome'],

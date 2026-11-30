@@ -64,7 +64,12 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
   `G:\001_Fotos\000_Exportadas General` con `ak:import-photos` (1.5 MB en total).
 - Publicar cambios: `bash scripts/publicar.sh`. Caché de un año para
   estilos compilados y fotos de la biblioteca.
-- 121 pruebas.
+- **Portafolio con galerías públicas** (como las sesiones del WordPress):
+  cada trabajo abre `/portafolio/<slug>` con su historia, mosaico de fotos
+  (miniaturas de 800 px) y visor a pantalla completa (1920 px, solo se
+  descarga al abrirla). En el panel se suben varias fotos a la vez, se
+  ordenan y se quitan. `/galerias/<sesión>` del WordPress redirige.
+- 123 pruebas.
 
 ### Siguiente paso
 

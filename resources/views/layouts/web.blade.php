@@ -2,7 +2,7 @@
     Plantilla de la web pública: metadatos para buscadores y al compartir,
     cabecera fija (opaca al hacer scroll; menú a pantalla completa en el
     celular), pie con datos del estudio y botón flotante de WhatsApp.
-    Variables: $title y $description (opcionales), $noindex y $raiseWhatsapp (sube el botón de WhatsApp sobre una barra fija inferior).
+    Variables: $title, $description y $ogImage (imagen al compartir) opcionales, $noindex y $raiseWhatsapp (sube el botón de WhatsApp sobre una barra fija inferior).
 --}}
 @php
     $content = app(\App\Services\WebContentService::class);
@@ -33,7 +33,7 @@
     <meta property="og:site_name" content="{{ $site['name'] }}">
     <meta property="og:title" content="{{ $pageTitle }}">
     <meta property="og:description" content="{{ $pageDescription }}">
-    <meta property="og:image" content="{{ asset('images/brand/opengraph.png') }}">
+    <meta property="og:image" content="{{ isset($ogImage) && $ogImage ? url($ogImage) : asset('images/brand/opengraph.png') }}">
     @isset($noindex)
         <meta name="robots" content="noindex, nofollow">
     @endisset

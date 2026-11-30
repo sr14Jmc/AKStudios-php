@@ -6,15 +6,17 @@
  *   desactiva la cuenta de prueba. Se ejecuta al instalar en el hosting y
  *   cada vez que se cambie ADMIN_PASSWORD.
  * - ak:import-photos: sube fotos a la biblioteca (mismo proceso que el panel:
- *   WebP liviano, sin GPS) y las asigna a un servicio, una promoción o un
- *   trabajo nuevo del portafolio.
+ *   WebP liviano, sin GPS) y las asigna a un servicio, una promoción, un
+ *   trabajo nuevo del portafolio o la galería de un trabajo.
  */
 
 use App\Models\Category;
 use App\Models\MediaAsset;
 use App\Models\PortfolioItem;
+use App\Models\PortfolioPhoto;
 use App\Models\Promotion;
 use App\Services\MediaService;
+use App\Services\PortfolioService;
 use App\Services\SettingsService;
 use App\Services\TeamService;
 use Illuminate\Support\Facades\Artisan;
@@ -36,11 +38,12 @@ Artisan::command('ak:owner', function (TeamService $team, SettingsService $setti
  * Lista JSON: [{"file": "ruta/foto.jpg", "alt": "Descripción", "category": "bodas"},
  *              {"file": "…", "alt": "…", "promotion": "Sesiones Navideñas"},
  *              {"file": "…", "alt": "…", "portfolio": {"title": "…", "category": "Bodas",
- *                "shape": "wide|tall|square", "onHome": false, "sortOrder": 20}}, …]
+ *                "shape": "wide|tall|square", "onHome": false, "sortOrder": 20}},
+ *              {"file": "…", "galleryOf": "<slug del trabajo>"}, …]
  * Una foto ya importada (mismo nombre original) no se duplica. Solo pone la
  * foto donde aún no hay una, salvo con --replace.
  */
-Artisan::command('ak:import-photos {list : archivo JSON con las fotos} {--replace : reemplazar las fotos ya asignadas}', function (MediaService $media) {
+Artisan::command('ak:import-photos {list : archivo JSON con las fotos} {--replace : reemplazar las fotos ya asignadas}', function (MediaService $media, PortfolioService $portfolio) {
     $items = json_decode((string) @file_get_contents($this->argument('list')), true);
     if (! is_array($items)) {
         $this->error('No se pudo leer la lista (JSON).');
@@ -52,6 +55,21 @@ Artisan::command('ak:import-photos {list : archivo JSON con las fotos} {--replac
         $name = basename($path);
         if (! is_file($path)) {
             $this->warn("No existe: {$path}");
+
+            continue;
+        }
+        if (isset($item['galleryOf'])) {
+            // Foto de la galería pública de un trabajo (una sola vez por nombre de archivo).
+            $work = PortfolioItem::query()->where('slug', $item['galleryOf'])->first();
+            if (! $work) {
+                $this->warn("No existe el trabajo: {$item['galleryOf']}");
+
+                continue;
+            }
+            $photo = PortfolioPhoto::query()->where('portfolio_item_id', $work->id)->where('original_name', $name)->first();
+            $isNew = ! $photo;
+            $photo ??= $portfolio->store($work, (string) file_get_contents($path), $name);
+            $this->line(sprintf('%-32s %5d KB  %4d×%-4d → galería: %s%s', $name, round($photo->size_bytes / 1024), $photo->width, $photo->height, $work->title, $isNew ? '' : ' (ya estaba)'));
 
             continue;
         }

@@ -1,4 +1,4 @@
-{{-- Portafolio: trabajos que se ven en la web (todos en Portafolio, hasta 8 en el inicio). Traslado de PortfolioView. --}}
+{{-- Portafolio: trabajos que se ven en la web (todos en Portafolio, hasta 8 en el inicio), con cuántas fotos tiene la galería de cada uno. Traslado de PortfolioView. --}}
 @extends('layouts.panel', ['title' => 'Portafolio'])
 
 @section('content')
@@ -15,8 +15,8 @@
     <x-panel.item-list show-image empty="Aún no hay trabajos en el portafolio" :items="$items->map(fn ($p) => [
         'url' => route('panel.portfolio.edit', $p),
         'title' => $p->title,
-        'detail' => $p->category.' · '.($shape[$p->shape] ?? $p->shape).' · orden '.$p->sort_order,
-        'image' => $p->image,
+        'detail' => $p->category.' · '.$p->photos->count().' '.($p->photos->count() === 1 ? 'foto' : 'fotos').' en su galería · '.($shape[$p->shape] ?? $p->shape).' · orden '.$p->sort_order,
+        'image' => $p->coverUrl(),
         'dimmed' => ! $p->active,
         'badges' => ! $p->active ? [['Oculto', 'muted']] : ($p->on_home ? [['En el inicio', 'gold']] : []),
     ])->all()" />
