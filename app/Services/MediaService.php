@@ -6,8 +6,9 @@
  * Al subir una foto:
  * 1. Se comprueba que realmente sea una imagen (se lee su contenido, no se
  *    confía en el nombre ni en el tipo que dice el navegador).
- * 2. Se gira según la orientación de la cámara, se reduce a 2400 px como
- *    máximo y se convierte a WebP (liviana para celulares).
+ * 2. Se gira según la orientación de la cámara, se reduce a 1920 px como
+ *    máximo y se convierte a WebP calidad 78 (liviana para celulares:
+ *    ~40 % menos peso que 2400 px/82 sin diferencia visible en la web).
  * 3. Se eliminan los datos ocultos (EXIF), como la ubicación GPS: GD no los
  *    copia al archivo nuevo.
  * 4. El archivo va a public/uploads/media y sus datos a `media_assets`.
@@ -35,7 +36,10 @@ use Illuminate\Support\Str;
 class MediaService
 {
     /** Lado mayor máximo de una foto guardada. */
-    public const MAX_SIDE = 2400;
+    public const MAX_SIDE = 1920;
+
+    /** Calidad WebP de las fotos de la web (0-100). */
+    public const QUALITY = 78;
 
     /** Peso máximo de una foto subida. */
     public const MAX_UPLOAD_MB = 25;
@@ -86,7 +90,7 @@ class MediaService
      */
     public function store(string $bytes, string $originalName, string $alt, ?string $userId): MediaAsset
     {
-        ['data' => $data, 'width' => $width, 'height' => $height] = self::toWebp($bytes, self::MAX_SIDE);
+        ['data' => $data, 'width' => $width, 'height' => $height] = self::toWebp($bytes, self::MAX_SIDE, self::QUALITY);
         $fileName = Str::uuid().'.webp';
         $dir = $this->dir();
         if (! is_dir($dir)) {

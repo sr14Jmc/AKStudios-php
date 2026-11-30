@@ -116,13 +116,13 @@ class PanelCatalogTest extends TestCase
         $url = $res->json('url');
         $this->assertMatchesRegularExpression('#^/uploads/media/[0-9a-f-]{36}\.webp$#', $url);
         $asset = MediaAsset::query()->sole();
-        $this->assertSame(2400, $asset->width);
-        $this->assertSame(1600, $asset->height);
+        $this->assertSame(1920, $asset->width);
+        $this->assertSame(1280, $asset->height);
         $file = $this->mediaDir.DIRECTORY_SEPARATOR.$asset->file_name;
         $this->assertSame(IMAGETYPE_WEBP, getimagesize($file)[2]);
 
         $this->getJson('/panel/fotos/lista')->assertJsonPath('0.url', $url);
-        $this->get('/panel/fotos')->assertSee('2400×1600');
+        $this->get('/panel/fotos')->assertSee('1920×1280');
 
         // No es imagen.
         $this->post('/panel/fotos', ['file' => UploadedFile::fake()->createWithContent('virus.jpg', 'hola')], ['Accept' => 'application/json'])

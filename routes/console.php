@@ -5,8 +5,14 @@
  * - ak:owner: crea o actualiza la cuenta del titular con ADMIN_* del .env y
  *   desactiva la cuenta de prueba. Se ejecuta al instalar en el hosting y
  *   cada vez que se cambie ADMIN_PASSWORD.
+ * - ak:import-photos: sube fotos a la biblioteca (mismo proceso que el panel:
+ *   WebP liviano, sin GPS) y las asigna a un servicio o promoción.
  */
 
+use App\Models\Category;
+use App\Models\MediaAsset;
+use App\Models\Promotion;
+use App\Services\MediaService;
 use App\Services\SettingsService;
 use App\Services\TeamService;
 use Illuminate\Support\Facades\Artisan;
@@ -23,3 +29,41 @@ Artisan::command('ak:owner', function (TeamService $team, SettingsService $setti
 
     return 0;
 })->purpose('Crea o actualiza la cuenta del titular (ADMIN_* del .env)');
+
+/*
+ * Lista JSON: [{"file": "ruta/foto.jpg", "alt": "Descripción", "category": "bodas"},
+ *              {"file": "…", "alt": "…", "promotion": "Sesiones Navideñas"}, …]
+ * Una foto ya importada (mismo nombre original) no se duplica. Solo pone la
+ * foto donde aún no hay una, salvo con --replace.
+ */
+Artisan::command('ak:import-photos {list : archivo JSON con las fotos} {--replace : reemplazar las fotos ya asignadas}', function (MediaService $media) {
+    $items = json_decode((string) @file_get_contents($this->argument('list')), true);
+    if (! is_array($items)) {
+        $this->error('No se pudo leer la lista (JSON).');
+
+        return 1;
+    }
+    foreach ($items as $item) {
+        $path = (string) ($item['file'] ?? '');
+        $name = basename($path);
+        if (! is_file($path)) {
+            $this->warn("No existe: {$path}");
+
+            continue;
+        }
+        $asset = MediaAsset::query()->where('original_name', $name)->first()
+            ?? $media->store((string) file_get_contents($path), $name, (string) ($item['alt'] ?? ''), null);
+        $url = MediaService::url($asset->file_name);
+        $target = isset($item['category'])
+            ? Category::query()->whereKey($item['category'])
+            : (isset($item['promotion']) ? Promotion::query()->where('title', $item['promotion']) : null);
+        $where = $item['category'] ?? $item['promotion'] ?? 'biblioteca';
+        if ($target && ! $this->option('replace')) {
+            $target->where(fn ($q) => $q->whereNull('image')->orWhere('image', ''));
+        }
+        $done = $target ? $target->update(['image' => $url]) : 0;
+        $this->line(sprintf('%-32s %5d KB  %4d×%-4d → %s%s', $name, round($asset->size_bytes / 1024), $asset->width, $asset->height, $where, $target && ! $done ? ' (ya tenía foto)' : ''));
+    }
+
+    return 0;
+})->purpose('Importa fotos a la biblioteca y las asigna a servicios o promociones');
