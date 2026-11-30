@@ -54,12 +54,12 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
 
 ### Siguiente paso
 
-Etapa 6 (parte 2) — Respaldos automáticos, revisión del dueño en el
-subdominio y paso a jhamilmc.com. Antes: Hosting y migración: subdominio de prueba en HostGator, base
-MySQL, cron, respaldos (base + `storage/app/galleries` + `public/uploads`),
-migrar datos del WordPress y del React (las fotos `/api/media/<uuid>.webp`
-pasan a `/uploads/media/<uuid>.webp`), `APP_URL` con el dominio real y
-`php artisan ak:owner`.
+Etapa 6 (parte 2):
+- Revisión del dueño en el subdominio (web y panel con su cuenta).
+- Respaldos automáticos con cron (base + `storage/app/galleries` + `public/uploads`).
+- Contenido que se quiera conservar del WordPress (fotos, textos).
+- Paso a jhamilmc.com: dominio a `public/`, `APP_URL`, quitar noindex,
+  redirigir el subdominio y guardar el WordPress de respaldo.
 
 ## Sesión 2 — 28 nov 2026
 
