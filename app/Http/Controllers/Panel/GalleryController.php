@@ -1,0 +1,154 @@
+<?php
+
+/**
+ * Galerías privadas en el panel (SPEC cap. 36.8): lista, detalle con
+ * subida de fotos, estado, ajustes, enlace y clave para el cliente, lista de
+ * elegidas en CSV, y fotos servidas solo al equipo.
+ */
+
+namespace App\Http\Controllers\Panel;
+
+use App\Http\Controllers\Controller;
+use App\Models\Gallery;
+use App\Models\GalleryPhoto;
+use App\Models\ReservationRequest;
+use App\Services\GalleryService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+class GalleryController extends Controller
+{
+    public function __construct(private GalleryService $galleries) {}
+
+    /** Todas las galerías, las más recientes primero. */
+    public function index(): View
+    {
+        return view('panel.galleries.index', ['galleries' => $this->galleries->list()]);
+    }
+
+    /** Detalle de una galería. */
+    public function show(Gallery $gallery): View
+    {
+        $gallery->load('reservation:id,code,client_name,client_phone');
+        $this->galleries->withCounts(collect([$gallery]));
+
+        return view('panel.galleries.show', [
+            'g' => $gallery,
+            'photos' => $this->galleries->photos($gallery),
+            'webUrl' => rtrim((string) config('app.url'), '/'),
+        ]);
+    }
+
+    /** Crea la galería de una reserva y la abre. */
+    public function store(Request $request, ReservationRequest $reservation): RedirectResponse
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'min:3', 'max:80'],
+            'selectionLimit' => ['required', 'integer', 'min:0', 'max:2000'],
+        ], ['title.*' => 'Escribe un título', 'selectionLimit.*' => 'Un número de 0 a 2000']);
+        $gallery = $this->galleries->create($reservation, trim($data['title']), (int) $data['selectionLimit'], $request->user());
+
+        return redirect()->route('panel.galleries.show', $gallery)->with('success', 'Galería creada. Sube las fotos de prueba y ábrela para el cliente.');
+    }
+
+    /** Guarda título, límite, indicaciones y enlace de entrega. */
+    public function update(Request $request, Gallery $gallery): RedirectResponse
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'min:3', 'max:80'],
+            'selectionLimit' => ['required', 'integer', 'min:0', 'max:2000'],
+            'instructions' => ['nullable', 'string', 'max:500'],
+            'deliveryUrl' => ['nullable', 'url', 'max:500'],
+        ], [
+            'title.*' => 'Escribe un título', 'selectionLimit.*' => 'Un número de 0 a 2000',
+            'instructions.max' => 'Máximo 500 caracteres', 'deliveryUrl.*' => 'Pega el enlace completo (https://…)',
+        ]);
+        $this->galleries->update($gallery, [
+            'title' => trim($data['title']),
+            'selectionLimit' => (int) $data['selectionLimit'],
+            'instructions' => trim((string) ($data['instructions'] ?? '')),
+            'deliveryUrl' => trim((string) ($data['deliveryUrl'] ?? '')),
+        ]);
+
+        return back()->with('success', 'Guardado.');
+    }
+
+    /** Cambia el estado (reabrir pide motivo). */
+    public function status(Request $request, Gallery $gallery): RedirectResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['borrador', 'abierta', 'en_edicion', 'lista', 'cerrada'])],
+            'note' => ['nullable', 'string', 'max:300'],
+        ]);
+        $this->galleries->changeStatus($gallery, $data['status'], ($data['note'] ?? null) ?: null, $request->user());
+
+        return back()->with('success', 'Estado actualizado.');
+    }
+
+    /** Sube una foto (JSON, una por pedido para mostrar el avance). */
+    public function upload(Request $request, Gallery $gallery): JsonResponse
+    {
+        $request->validate(
+            ['file' => ['required', 'file', 'max:'.(GalleryService::MAX_UPLOAD_MB * 1024)], 'kind' => ['required', 'in:prueba,final']],
+            ['file.max' => 'La foto pesa más de '.GalleryService::MAX_UPLOAD_MB.' MB.', 'file.*' => 'No se pudo recibir la foto.'],
+        );
+        $photo = $this->galleries->addPhoto($gallery, $request->file('file'), $request->input('kind'));
+
+        return response()->json(['id' => $photo->id, 'kind' => $photo->kind], 201);
+    }
+
+    /** Quita una foto. */
+    public function deletePhoto(Gallery $gallery, GalleryPhoto $photo): RedirectResponse
+    {
+        abort_unless($photo->gallery_id === $gallery->id, 404);
+        $this->galleries->deletePhoto($gallery, $photo);
+
+        return back()->with('success', 'Foto quitada.');
+    }
+
+    /** Elimina la galería (si el cliente aún no envió su selección). */
+    public function destroy(Gallery $gallery): RedirectResponse
+    {
+        $reservationId = $gallery->reservation_id;
+        $this->galleries->delete($gallery);
+
+        return redirect()->route('panel.reservations.show', $reservationId)->with('success', 'Galería eliminada.');
+    }
+
+    /** Foto para el equipo (?descargar=1 la baja como archivo). */
+    public function photo(Request $request, Gallery $gallery, GalleryPhoto $photo): BinaryFileResponse
+    {
+        abort_unless($photo->gallery_id === $gallery->id, 404);
+
+        return self::photoResponse($this->galleries->path($photo), $photo->original_name, $request->boolean('descargar'));
+    }
+
+    /** Lista de elegidas en CSV. */
+    public function csv(Gallery $gallery): Response
+    {
+        $name = 'seleccion-'.(\App\Services\PdfService::fileSafe($gallery->title, 6) ?: 'galeria').'.csv';
+
+        return response($this->galleries->selectionCsv($gallery), 200, [
+            'Content-Type' => 'text/csv; charset=utf-8',
+            'Content-Disposition' => "attachment; filename=\"{$name}\"",
+        ]);
+    }
+
+    /** Respuesta de una foto privada: nunca la guardan cachés compartidas. */
+    public static function photoResponse(string $path, string $name, bool $download): BinaryFileResponse
+    {
+        abort_unless(is_file($path), 404);
+        $base = substr(preg_replace('/[^\w.-]+/', '_', pathinfo($name, PATHINFO_FILENAME)), 0, 80) ?: 'foto';
+        $response = response()->file($path, ['Content-Type' => 'image/webp', 'Cache-Control' => 'private, max-age=3600']);
+        if ($download) {
+            $response->setContentDisposition('attachment', "{$base}.webp");
+        }
+
+        return $response;
+    }
+}

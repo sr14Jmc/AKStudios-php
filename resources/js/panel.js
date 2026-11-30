@@ -296,8 +296,52 @@ function pagesEditor(config) {
     };
 }
 
+/**
+ * Subida de fotos a una galería: varias a la vez (arrastrar o elegir), una
+ * por una, con barra de avance. Al terminar recarga para verlas.
+ */
+function galleryUploader(config) {
+    return {
+        kind: config.kind,
+        over: false,
+        done: 0,
+        total: 0,
+        errors: [],
+        get busy() {
+            return this.total > 0;
+        },
+        async upload(fileList) {
+            const files = [...fileList].filter((f) => f.type.startsWith('image/'));
+            if (!files.length || this.busy) return;
+            this.errors = [];
+            this.done = 0;
+            this.total = files.length;
+            for (const file of files) {
+                const form = new FormData();
+                form.set('file', file);
+                form.set('kind', this.kind);
+                try {
+                    const res = await fetch(config.url, { method: 'POST', headers: jsonHeaders(), body: form });
+                    if (!res.ok) {
+                        const body = await res.json().catch(() => ({}));
+                        this.errors.push(`${file.name}: ${res.status === 413 ? 'demasiado pesada para el servidor.' : body.message || 'no se pudo subir.'}`);
+                    }
+                } catch {
+                    this.errors.push(`${file.name}: sin conexión.`);
+                }
+                this.done++;
+            }
+            const ok = this.total - this.errors.length;
+            this.total = 0;
+            this.$refs.input.value = '';
+            if (ok > 0 && this.errors.length === 0) window.location.reload();
+        },
+    };
+}
+
 /** Registra los componentes en Alpine (antes de Alpine.start()). */
 export function registerPanelComponents(Alpine) {
+    Alpine.data('galleryUploader', galleryUploader);
     Alpine.data('pagesEditor', pagesEditor);
     Alpine.data('imageField', imageField);
     Alpine.data('mediaUploader', mediaUploader);

@@ -175,6 +175,27 @@
             <x-panel.card title="Contrato" id="contrato" class="scroll-mt-24">
                 @include('panel.contracts.card', ['contract' => $r->contract])
             </x-panel.card>
+            <x-panel.card title="Galería">
+                @php $galleries = app(\App\Services\GalleryService::class)->list($r->id); @endphp
+                @if ($galleries->isNotEmpty())
+                    <ul class="mb-4 divide-y divide-border">
+                        @foreach ($galleries as $g)
+                            <li><a href="{{ route('panel.galleries.show', $g) }}" class="flex items-center justify-between gap-3 py-2.5 hover:text-primary">
+                                <span class="min-w-0"><span class="block truncate font-medium">{{ $g->title }}</span>
+                                    <span class="block text-xs text-muted">{{ $g->counts['prueba'] }} fotos · {{ $g->counts['picked'] }} elegidas</span></span>
+                                <x-panel.gallery-status :status="$g->status" />
+                            </a></li>
+                        @endforeach
+                    </ul>
+                @else
+                    <form method="POST" action="{{ route('panel.galleries.store', $r) }}" novalidate class="space-y-3">
+                        @csrf
+                        <x-panel.field label="Título de la galería" name="title" :value="($r->package_name ?? $r->service_name ?? 'Sesión').' de '.explode(' ', $r->client_name)[0]" />
+                        <x-panel.field label="Fotos que elige el cliente" name="selectionLimit" type="number" min="0" :value="0" hint="Las que incluye su paquete. 0 = sin límite." />
+                        <button type="submit" class="{{ Ui::panelButton('primary', 'w-full') }}"><x-lucide-images class="size-4" aria-hidden="true" /> Crear galería</button>
+                    </form>
+                @endif
+            </x-panel.card>
             <x-panel.card title="Cambiar estado">
                 <x-panel.status-changer :action="route('panel.reservations.status', $r)" :options="\App\Domain\RequestStatus::nextReservation($r->status)" />
             </x-panel.card>

@@ -1,0 +1,208 @@
+{{--
+    Detalle de una galería: estado (con sus botones), subida de fotos de prueba
+    o finales, fotos con las elegidas marcadas, enlace y clave para el cliente
+    con su mensaje de WhatsApp, y ajustes (título, límite, indicaciones,
+    enlace de entrega). Traslado de GalleryDetailView y sus componentes.
+--}}
+@extends('layouts.panel', ['title' => $g->title])
+@use('App\Support\Ui')
+@use('App\Domain\Galleries')
+
+@section('content')
+    @php
+        $kind = in_array($g->status, ['en_edicion', 'lista'], true) ? 'final' : 'prueba';
+        $picked = $g->selection_limit > 0 ? "{$g->counts['picked']} de {$g->selection_limit} elegidas" : "{$g->counts['picked']} elegidas";
+        $url = $webUrl.'/galeria/'.$g->token;
+        $first = explode(' ', trim((string) $g->reservation?->client_name))[0] ?? '';
+        $message = $g->status === 'lista'
+            ? Galleries::deliveryMessage($first, $g->title, $url, $g->pin)
+            : Galleries::galleryMessage($first, $g->title, $url, $g->pin, $g->selection_limit);
+        $isLocal = (bool) preg_match('#//(localhost|127\.|192\.168\.|10\.)#', $webUrl);
+        $targets = array_values(array_filter(Galleries::TRANSITIONS[$g->status], fn ($t) => $t !== 'enviada'));
+        $label = function (string $to) use ($g) {
+            if (Galleries::isReopening($g->status, $to)) {
+                return 'Reabrir selección';
+            }
+
+            return [
+                'borrador' => $g->status === 'cerrada' ? 'Reactivar en borrador' : 'Volver a borrador',
+                'abierta' => 'Abrir al cliente',
+                'en_edicion' => $g->status === 'lista' ? 'Volver a edición' : ($g->status === 'abierta' ? 'Cerrar selección y editar' : 'Empezar edición'),
+                'lista' => 'Marcar lista para entregar',
+                'cerrada' => 'Cerrar galería',
+            ][$to];
+        };
+        $input = Ui::PANEL_INPUT;
+    @endphp
+
+    <x-panel.page-title :title="$g->title">
+        <x-slot:back><x-panel.back-link :href="route('panel.reservations.show', $g->reservation_id)">Reserva {{ $g->reservation?->code }}</x-panel.back-link></x-slot:back>
+    </x-panel.page-title>
+    <p class="-mt-6 mb-8 flex flex-wrap items-center gap-2 text-muted">
+        <x-panel.gallery-status :status="$g->status" /> {{ $g->reservation?->client_name }} · {{ $picked }}
+        @if ($g->submitted_at)<span class="text-sm">· selección enviada el {{ Ui::dateTime($g->submitted_at) }}</span>@endif
+    </p>
+
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_360px]">
+        <div class="min-w-0 space-y-6">
+            {{-- Estado --}}
+            <x-panel.card title="Estado">
+                <div class="flex flex-wrap items-start gap-2">
+                    @foreach ($targets as $to)
+                        @php
+                            $reopen = Galleries::isReopening($g->status, $to);
+                            $main = $to === 'abierta' || $to === 'lista' || ($to === 'en_edicion' && $g->status === 'enviada');
+                            $variant = $main && ! $reopen ? 'primary' : ($to === 'cerrada' ? 'ghost' : 'outline');
+                        @endphp
+                        @if ($reopen)
+                            <div x-data="{ asking: @js($errors->has('note')) }" class="contents">
+                                <button type="button" x-show="!asking" @click="asking = true" class="{{ Ui::panelButton('outline') }}">{{ $label($to) }}</button>
+                                <form x-cloak x-show="asking" method="POST" action="{{ route('panel.galleries.status', $g) }}" class="w-full space-y-2 rounded-xl border border-border p-3">
+                                    @csrf @method('PUT')
+                                    <input type="hidden" name="status" value="{{ $to }}">
+                                    <label for="note-{{ $to }}" class="block text-sm font-medium">Motivo para reabrir</label>
+                                    <input id="note-{{ $to }}" name="note" placeholder="Ej.: quiere cambiar dos fotos" class="{{ $input }}" @error('note') aria-invalid="true" @enderror>
+                                    @error('note')<p class="text-sm text-danger">{{ $message }}</p>@enderror
+                                    <div class="flex gap-2">
+                                        <button type="submit" class="{{ Ui::panelButton() }}">Reabrir</button>
+                                        <button type="button" @click="asking = false" class="{{ Ui::panelButton('ghost') }}">Cancelar</button>
+                                    </div>
+                                </form>
+                            </div>
+                        @else
+                            <form method="POST" action="{{ route('panel.galleries.status', $g) }}"
+                                @if ($to === 'cerrada') x-data @submit="if (!confirm('¿Cerrar la galería? El cliente ya no podrá entrar.')) $event.preventDefault()" @endif>
+                                @csrf @method('PUT')
+                                <input type="hidden" name="status" value="{{ $to }}">
+                                <button type="submit" class="{{ Ui::panelButton($variant) }}">{{ $label($to) }}</button>
+                            </form>
+                        @endif
+                    @endforeach
+                </div>
+            </x-panel.card>
+
+            {{-- Subir fotos --}}
+            <x-panel.card title="Subir fotos">
+                <div class="space-y-3" x-data="galleryUploader(@js(['url' => route('panel.galleries.upload', $g), 'kind' => $kind]))">
+                    <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Tipo de fotos">
+                        @foreach (['prueba' => 'Fotos de prueba (con marca de agua)', 'final' => 'Fotos finales (editadas)'] as $k => $text)
+                            <button type="button" role="radio" :aria-checked="kind === '{{ $k }}'" :disabled="busy" @click="kind = '{{ $k }}'"
+                                :class="kind === '{{ $k }}' ? 'border-primary bg-primary/15 text-primary' : 'border-border text-muted hover:text-text'"
+                                class="rounded-full border px-3 py-1.5 text-sm">{{ $text }}</button>
+                        @endforeach
+                    </div>
+                    <label @dragover.prevent="over = true" @dragleave="over = false" @drop.prevent="over = false; upload($event.dataTransfer.files)"
+                        :class="[over ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/60', busy ? 'pointer-events-none opacity-70' : '']"
+                        class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-8 text-center transition-colors">
+                        <x-lucide-image-plus class="size-8 text-primary" aria-hidden="true" />
+                        <span class="font-medium" x-text="busy ? `Subiendo ${done} de ${total}…` : 'Arrastra las fotos aquí o toca para elegirlas'">Arrastra las fotos aquí o toca para elegirlas</span>
+                        <span class="text-xs text-muted">JPG, PNG, WebP o AVIF, hasta {{ \App\Services\GalleryService::MAX_UPLOAD_MB }} MB cada una. Se borran los datos de ubicación.</span>
+                        <input x-ref="input" type="file" accept="image/*" multiple class="sr-only" :disabled="busy" @change="upload($event.target.files)">
+                        <span x-show="!busy" class="{{ Ui::panelButton('outline', 'pointer-events-none mt-2') }}"><x-lucide-upload class="size-4" aria-hidden="true" /> Elegir fotos</span>
+                    </label>
+                    <div x-show="busy" x-cloak class="h-2 overflow-hidden rounded-full bg-elevated" role="progressbar" :aria-valuenow="done" aria-valuemin="0" :aria-valuemax="total">
+                        <div class="h-full bg-primary transition-all" :style="`width: ${total ? (done / total) * 100 : 0}%`"></div>
+                    </div>
+                    <ul x-show="errors.length" x-cloak class="space-y-1 rounded-xl border border-danger/40 bg-danger/10 p-3 text-sm" role="alert">
+                        <template x-for="e in errors" :key="e"><li x-text="e"></li></template>
+                    </ul>
+                </div>
+            </x-panel.card>
+
+            {{-- Fotos --}}
+            <x-panel.card title="Fotos">
+                @if ($g->counts['picked'] > 0)
+                    <x-slot:actions><a href="{{ route('panel.galleries.csv', $g) }}" download class="{{ Ui::panelButton('outline') }}"><x-lucide-file-down class="size-4" aria-hidden="true" /> Lista de elegidas</a></x-slot:actions>
+                @endif
+                <div x-data="{ tab: 'prueba', onlyPicked: false }">
+                    <div class="mb-4 flex flex-wrap items-center gap-2">
+                        @foreach (['prueba' => 'Prueba', 'final' => 'Finales'] as $k => $text)
+                            <button type="button" @click="tab = '{{ $k }}'" :aria-pressed="tab === '{{ $k }}'"
+                                :class="tab === '{{ $k }}' ? 'border-primary bg-primary/15 text-primary' : 'border-border text-muted hover:text-text'"
+                                class="rounded-full border px-3 py-1.5 text-sm">{{ $text }} ({{ $g->counts[$k] }})</button>
+                        @endforeach
+                        <label x-show="tab === 'prueba'" class="ml-auto flex items-center gap-2 text-sm">
+                            <input type="checkbox" x-model="onlyPicked" class="size-4 accent-[var(--ak-primary)]"> Solo las elegidas
+                        </label>
+                    </div>
+                    @foreach (['prueba' => 'Aún no hay fotos de prueba.', 'final' => 'Aún no hay fotos finales.'] as $k => $emptyText)
+                        @php $list = $photos->where('kind', $k); @endphp
+                        <div x-show="tab === '{{ $k }}'" @if ($k === 'final') x-cloak @endif>
+                            @if ($list->isEmpty())
+                                <p class="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted">{{ $emptyText }}</p>
+                            @else
+                                @if ($k === 'prueba')
+                                    <p x-show="onlyPicked && {{ $g->counts['picked'] }} === 0" x-cloak class="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted">El cliente aún no eligió fotos.</p>
+                                @endif
+                                <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
+                                    @foreach ($list as $p)
+                                        @php $src = route('panel.galleries.photo', [$g, $p]); @endphp
+                                        <li @if (! $p->picked) x-show="!onlyPicked" @endif class="group relative overflow-hidden rounded-xl border {{ $p->picked ? 'border-primary ring-2 ring-primary/60' : 'border-border' }}">
+                                            <img src="{{ $src }}" alt="{{ $p->original_name }}" loading="lazy" class="aspect-[4/3] w-full bg-elevated object-cover">
+                                            @if ($p->picked)
+                                                <span class="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-on-primary"><x-lucide-check class="size-3" aria-hidden="true" /> Elegida</span>
+                                            @endif
+                                            <div class="flex items-center justify-between gap-2 bg-surface px-2 py-1.5">
+                                                <span class="truncate text-xs text-muted" title="{{ $p->original_name }}">{{ $p->original_name }}</span>
+                                                <span class="flex shrink-0 gap-1">
+                                                    <a href="{{ $src }}?descargar=1" class="rounded-lg p-1 text-muted hover:bg-elevated hover:text-text" aria-label="Descargar {{ $p->original_name }}"><x-lucide-download class="size-4" aria-hidden="true" /></a>
+                                                    <form method="POST" action="{{ route('panel.galleries.photo.destroy', [$g, $p]) }}" x-data @submit="if (!confirm(@js('¿Quitar '.$p->original_name.' de la galería?'))) $event.preventDefault()">
+                                                        @csrf @method('DELETE')
+                                                        <button type="submit" class="rounded-lg p-1 text-muted hover:bg-elevated hover:text-danger" aria-label="Quitar {{ $p->original_name }}"><x-lucide-trash-2 class="size-4" aria-hidden="true" /></button>
+                                                    </form>
+                                                </span>
+                                            </div>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </x-panel.card>
+        </div>
+
+        <div class="space-y-6">
+            {{-- Enviar al cliente --}}
+            <x-panel.card title="Enviar al cliente">
+                <div class="space-y-3 text-sm" x-data="{ copied: false, async copy() { try { await navigator.clipboard.writeText(@js($message)); this.copied = true; setTimeout(() => this.copied = false, 2500); } catch {} } }">
+                    <dl class="space-y-2">
+                        <div><dt class="text-xs text-muted">Enlace</dt><dd class="mt-0.5 select-all break-all font-mono text-xs">{{ $url }}</dd></div>
+                        <div><dt class="text-xs text-muted">Clave</dt><dd class="mt-0.5 select-all font-mono text-lg font-semibold tracking-[0.3em]">{{ $g->pin }}</dd></div>
+                    </dl>
+                    @if ($isLocal)
+                        <p class="rounded-xl border border-warning/40 bg-warning/10 p-3 text-xs">La web nueva aún no está en internet: este enlace solo abre en equipos conectados a tu WiFi. Al publicarla en el hosting, el enlace funcionará para todos.</p>
+                    @endif
+                    <div class="flex flex-wrap gap-2">
+                        @if ($g->reservation?->client_phone)
+                            <a href="{{ \App\Domain\Contact::whatsappUrl($g->reservation->client_phone, $message) }}" target="_blank" rel="noreferrer"
+                                class="{{ Ui::panelButton('primary', $g->status === 'borrador' ? 'pointer-events-none opacity-50' : '') }}" @if ($g->status === 'borrador') aria-disabled="true" @endif>
+                                <x-lucide-message-circle class="size-4" aria-hidden="true" /> Enviar por WhatsApp
+                            </a>
+                        @endif
+                        <button type="button" @click="copy()" class="{{ Ui::panelButton('outline') }}"><x-lucide-copy class="size-4" aria-hidden="true" /> <span x-text="copied ? 'Copiado' : 'Copiar mensaje'">Copiar mensaje</span></button>
+                    </div>
+                    @if ($g->status === 'borrador')<p class="text-xs text-muted">Abre la galería para poder enviarla: en borrador el cliente no puede verla.</p>@endif
+                </div>
+            </x-panel.card>
+
+            {{-- Ajustes --}}
+            <x-panel.card title="Ajustes">
+                <form method="POST" action="{{ route('panel.galleries.update', $g) }}" novalidate class="space-y-3">
+                    @csrf @method('PUT')
+                    <x-panel.field label="Título" name="title" :value="$g->title" />
+                    <x-panel.field label="Fotos que elige el cliente" name="selectionLimit" type="number" min="0" :value="$g->selection_limit" hint="0 = sin límite." />
+                    <x-panel.field label="Indicaciones para el cliente (opcional)" name="instructions">
+                        <textarea id="field-instructions" name="instructions" rows="3" maxlength="500" placeholder="Ej.: elige tus favoritas; si quieres alguna en blanco y negro, escríbenos." class="{{ $input }} min-h-20">{{ old('instructions', $g->instructions) }}</textarea>
+                    </x-panel.field>
+                    <x-panel.field label="Enlace de entrega completa (opcional)" name="deliveryUrl" type="url" :value="$g->delivery_url" placeholder="https://drive.google.com/…" hint="Drive, WeTransfer… El cliente lo ve cuando la galería está lista." />
+                    <button type="submit" class="{{ Ui::panelButton('outline', 'w-full') }}"><x-lucide-save class="size-4" aria-hidden="true" /> Guardar</button>
+                </form>
+            </x-panel.card>
+
+            @unless ($g->submitted_at)
+                <x-panel.delete-button :action="route('panel.galleries.destroy', $g)" what="esta galería y sus fotos" />
+            @endunless
+        </div>
+    </div>
+@endsection

@@ -19,6 +19,9 @@ class GalleryPhoto extends Model
     /** Todo se asigna desde los servicios, que validan antes. */
     protected $guarded = [];
 
+    /** true si el cliente la eligió (calculado por GalleryService::photos, no es columna). */
+    public bool $picked = false;
+
     /** @return array<string, string> */
     protected function casts(): array
     {

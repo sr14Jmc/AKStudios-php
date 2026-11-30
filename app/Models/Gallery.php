@@ -18,6 +18,14 @@ class Gallery extends Model
     /** Todo se asigna desde los servicios, que validan antes. */
     protected $guarded = [];
 
+    /**
+     * Cantidades calculadas (no es columna): fotos de prueba, finales y
+     * elegidas. Las llena GalleryService::withCounts.
+     *
+     * @var array{prueba: int, final: int, picked: int}|null
+     */
+    public ?array $counts = null;
+
     /** @return array<string, string> */
     protected function casts(): array
     {

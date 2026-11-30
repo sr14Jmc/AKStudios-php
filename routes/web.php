@@ -11,7 +11,9 @@ use App\Http\Controllers\Panel\AuthController;
 use App\Http\Controllers\Panel\CalendarController;
 use App\Http\Controllers\Panel\CatalogController;
 use App\Http\Controllers\Panel\ContentController;
+use App\Http\Controllers\Panel\GalleryController;
 use App\Http\Controllers\Panel\MediaController;
+use App\Http\Controllers\Web\GalleryController as ClientGalleryController;
 use App\Http\Controllers\Panel\ClientController;
 use App\Http\Controllers\Panel\ContractController;
 use App\Http\Controllers\Panel\DashboardController;
@@ -38,6 +40,12 @@ Route::post('/cotizar', [RequestController::class, 'storeQuote'])->middleware('t
 Route::get('/reservar-sesion', [RequestController::class, 'booking'])->name('booking');
 Route::post('/reservar-sesion', [RequestController::class, 'storeReservation'])->middleware('throttle:web-requests')->name('booking.store');
 Route::get('/reservar-sesion/disponibilidad', [RequestController::class, 'month'])->middleware('throttle:availability')->name('booking.month');
+// Galería privada del cliente: enlace secreto + clave de 6 números.
+Route::get('/galeria/{token}', [ClientGalleryController::class, 'show'])->name('gallery');
+Route::post('/galeria/{token}', [ClientGalleryController::class, 'unlock'])->name('gallery.unlock');
+Route::get('/galeria/{token}/foto/{photoId}', [ClientGalleryController::class, 'photo'])->name('gallery.photo');
+Route::post('/galeria/{token}/elegir', [ClientGalleryController::class, 'pick'])->middleware('throttle:gallery-picks')->name('gallery.pick');
+Route::post('/galeria/{token}/enviar', [ClientGalleryController::class, 'submit'])->name('gallery.submit');
 // Pocos intentos por minuto para que no se adivinen códigos.
 Route::post('/reservar-sesion/consulta', [RequestController::class, 'lookup'])->middleware('throttle:booking-lookup')->name('booking.lookup');
 
@@ -132,6 +140,18 @@ Route::prefix('panel')->name('panel.')->group(function () {
         Route::put('/textos', [ContentController::class, 'savePages'])->name('pages.save');
         Route::get('/datos', [ContentController::class, 'site'])->name('site');
         Route::put('/datos', [ContentController::class, 'saveSite'])->name('site.save');
+
+        // Galerías privadas
+        Route::get('/galerias', [GalleryController::class, 'index'])->name('galleries');
+        Route::post('/reservas/{reservation}/galeria', [GalleryController::class, 'store'])->name('galleries.store');
+        Route::get('/galerias/{gallery}', [GalleryController::class, 'show'])->name('galleries.show');
+        Route::put('/galerias/{gallery}', [GalleryController::class, 'update'])->name('galleries.update');
+        Route::delete('/galerias/{gallery}', [GalleryController::class, 'destroy'])->name('galleries.destroy');
+        Route::put('/galerias/{gallery}/estado', [GalleryController::class, 'status'])->name('galleries.status');
+        Route::post('/galerias/{gallery}/fotos', [GalleryController::class, 'upload'])->name('galleries.upload');
+        Route::get('/galerias/{gallery}/fotos/{photo}', [GalleryController::class, 'photo'])->name('galleries.photo');
+        Route::delete('/galerias/{gallery}/fotos/{photo}', [GalleryController::class, 'deletePhoto'])->name('galleries.photo.destroy');
+        Route::get('/galerias/{gallery}/seleccion.csv', [GalleryController::class, 'csv'])->name('galleries.csv');
 
         // Biblioteca de fotos
         Route::get('/fotos', [MediaController::class, 'index'])->name('media');

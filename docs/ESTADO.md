@@ -2,6 +2,46 @@
 
 Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
 
+## Sesión 3 — 30 nov 2026
+
+### Hecho — Etapa 5 completa (Contenido y galerías)
+
+- **Catálogo** (solo administradores): servicios, paquetes (destacado,
+  etiqueta, activo/oculto), extras y promociones; los cambios se ven al
+  instante en la web.
+- **Contenido**: textos de cada página de la web (inicio por secciones),
+  portafolio, testimonios, datos del estudio y redes sociales.
+- **Biblioteca de fotos**: toda foto subida se convierte a WebP (lado mayor
+  2400 px, sin datos de ubicación) y queda en `public/uploads/media`; el
+  selector de foto de cada formulario sube o elige de la biblioteca; no se
+  puede borrar una foto en uso.
+- **Galerías privadas** (`/panel/galerias`, se crean desde la reserva):
+  - fotos de prueba con marca de agua en diagonal (1800 px) y fotos finales
+    (3200 px), subida arrastrando varias a la vez;
+  - estados: borrador → selección abierta → selección recibida → en
+    edición → lista para entregar → cerrada; reabrir pide motivo y guarda
+    la selección anterior en el historial;
+  - el cliente entra a `/galeria/<enlace>` con una clave de 6 números
+    (10 claves equivocadas bloquean 15 minutos), elige con el corazón
+    respetando el límite de su paquete, envía (queda bloqueada) y, cuando
+    está lista, descarga las finales y el enlace de entrega completa;
+  - mensaje de WhatsApp listo con enlace y clave; lista de elegidas en CSV;
+  - las fotos viven en `storage/app/galleries` (fuera de la web pública):
+    solo se ven con la clave o con sesión del panel. **Incluir esa carpeta
+    y `public/uploads` en los respaldos del hosting.**
+- Verificado en Edge (computadora y celular) con el flujo completo:
+  crear → subir → abrir → clave → elegir → enviar → edición → finales →
+  lista → descargar.
+- 105 pruebas.
+
+### Siguiente paso
+
+Etapa 6 — Hosting y migración: subdominio de prueba en HostGator, base
+MySQL, cron, respaldos (base + `storage/app/galleries` + `public/uploads`),
+migrar datos del WordPress y del React (las fotos `/api/media/<uuid>.webp`
+pasan a `/uploads/media/<uuid>.webp`), `APP_URL` con el dominio real y
+`php artisan ak:owner`.
+
 ## Sesión 2 — 28 nov 2026
 
 ### Hecho — Etapa 4 completa (Panel II)

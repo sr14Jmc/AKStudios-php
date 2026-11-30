@@ -2,7 +2,7 @@
     Plantilla de la web pública: metadatos para buscadores y al compartir,
     cabecera fija (opaca al hacer scroll; menú a pantalla completa en el
     celular), pie con datos del estudio y botón flotante de WhatsApp.
-    Variables: $title (opcional), $description (opcional).
+    Variables: $title y $description (opcionales), $noindex y $raiseWhatsapp (sube el botón de WhatsApp sobre una barra fija inferior).
 --}}
 @php
     $content = app(\App\Services\WebContentService::class);
@@ -138,7 +138,7 @@
     </footer>
 
     <a href="{{ $wa('Hola AK Studios, quisiera información para mi evento.') }}" target="_blank" rel="noopener noreferrer" aria-label="Escríbenos por WhatsApp"
-        class="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 grid size-14 place-items-center rounded-full bg-[#25D366] text-white shadow-lg shadow-black/40 transition-transform hover:scale-105">
+        class="fixed right-4 {{ ($raiseWhatsapp ?? false) ? 'bottom-28' : 'bottom-[max(1rem,env(safe-area-inset-bottom))]' }} z-40 grid size-14 place-items-center rounded-full bg-[#25D366] text-white shadow-lg shadow-black/40 transition-transform hover:scale-105">
         <x-lucide-message-circle class="size-7" aria-hidden="true" />
     </a>
 </body>
