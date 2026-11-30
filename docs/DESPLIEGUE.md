@@ -8,7 +8,8 @@ repositorio.
 
 | Qué | Dónde |
 | --- | --- |
-| Web de prueba | `https://akstudios.jhamilmc.com` (pasa por Cloudflare) |
+| Web oficial | `https://akstudios.jhamilmc.com` (pasa por Cloudflare; Google la indexa desde el 30 nov 2026) |
+| Dominio principal | `jhamilmc.com` redirige (302) a la web oficial; el WordPress sigue intacto detrás |
 | Carpeta en el servidor | `~/akstudios.jhamilmc.com` — el subdominio apunta a su `public/` |
 | PHP | 8.4 (`/opt/cpanel/ea-php84/root/usr/bin/php`). El `php` de la consola es 8.3 y **no sirve** (librerías piden ≥ 8.4) |
 | Base de datos | MySQL 5.7: `dalhyphi_akstudios`, usuario `dalhyphi_akweb` |
@@ -17,8 +18,12 @@ repositorio.
 | Galerías de clientes | `storage/app/galleries` (no públicas) |
 | Registros de errores | `storage/logs/laravel-AAAA-MM-DD.log` (30 días) |
 
-El WordPress de `jhamilmc.com` (carpeta `public_html`) y los otros sitios de
-la cuenta no se tocan.
+El WordPress de `jhamilmc.com` (carpeta `public_html`) no se borra: solo se
+agregó al inicio de `public_html/.htaccess` el bloque "AK: redirección a la web
+nueva" (respaldo del original en `~/respaldos/wordpress-htaccess-2026-11-30`).
+Para deshacerlo basta con borrar ese bloque. El ingreso de WordPress está
+oculto por el plugin WPS Hide Login; si se necesita, excluir su dirección en
+ese bloque. Los otros sitios de la cuenta no se tocan.
 
 ## Acceso SSH
 
@@ -54,11 +59,12 @@ panel), optimiza y la vuelve a abrir. No toca `.env`, `storage/`,
    `G:\001_Fotos\000_Exportadas General` (las mismas que eligió la versión React).
 
 `public/.htaccess` del servidor = bloque de PHP 8.4 que escribe cPanel + reglas
-de Laravel + `X-Robots-Tag: noindex` (solo mientras sea el subdominio de
-prueba: **quitarlo al pasar a jhamilmc.com**).
+de Laravel + caché de un año para `build/assets` y `uploads/media`. El
+`noindex` de la etapa de prueba se quitó el 30 nov 2026 (respaldo en
+`~/respaldos/akstudios-htaccess-2026-11-30`).
 
 ## Pendiente
 
 - Respaldos automáticos (base + `storage/app/galleries` + `public/uploads`).
-- Pasar a `jhamilmc.com`: apuntar el dominio a `public/`, `APP_URL`,
-  quitar el noindex, redirigir el subdominio y guardar el WordPress de respaldo.
+- (Opcional, más adelante) usar `jhamilmc.com` como dirección principal:
+  apuntar el dominio a `public/`, cambiar `APP_URL` y redirigir el subdominio.

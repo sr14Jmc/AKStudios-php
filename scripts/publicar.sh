@@ -14,7 +14,7 @@
 #
 # Nunca toca: .env (contraseñas), storage/ (galerías, sesiones, registros),
 # public/uploads (fotos de la web) ni public/.htaccess (PHP 8.4 de cPanel y
-# el aviso "noindex" del subdominio de prueba).
+# la caché de un año de estilos y fotos).
 #
 # Requisitos: la llave SSH en J:\AKStudios\herramientas\ssh (ver docs/DESPLIEGUE.md).
 

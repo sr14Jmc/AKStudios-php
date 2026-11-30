@@ -44,7 +44,12 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
 - Acceso por SSH con llave (sin contraseñas en el chat ni en el repo); las
   contraseñas del `.env` las escribió el dueño desde cPanel.
 - Tablas, catálogo y cuenta del titular creados; la cuenta de prueba no
-  existe en el hosting. Buscadores bloqueados (noindex) mientras sea prueba.
+  existe en el hosting.
+- Decisión del dueño: **akstudios.jhamilmc.com es la web oficial** (Google
+  la indexa) y `jhamilmc.com` redirige a ella; el WordPress queda intacto
+  detrás como respaldo.
+- Portafolio: 4 fotos de la pre boda (`024_AlexandrayCesarPreBoda`),
+  solo en la página Portafolio, 838 KB entre las 4.
 - Fotos de la web más livianas (1920 px, WebP 78: ~40 % menos). Fotos de
   los 9 servicios y la promoción de Navidad importadas desde
   `G:\001_Fotos\000_Exportadas General` con `ak:import-photos` (1.5 MB en total).
@@ -58,8 +63,7 @@ Etapa 6 (parte 2):
 - Revisión del dueño en el subdominio (web y panel con su cuenta).
 - Respaldos automáticos con cron (base + `storage/app/galleries` + `public/uploads`).
 - Contenido que se quiera conservar del WordPress (fotos, textos).
-- Paso a jhamilmc.com: dominio a `public/`, `APP_URL`, quitar noindex,
-  redirigir el subdominio y guardar el WordPress de respaldo.
+- (Opcional) usar jhamilmc.com como dirección principal más adelante.
 
 ## Sesión 2 — 28 nov 2026
 
