@@ -50,12 +50,21 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
   detrás como respaldo.
 - Portafolio: 4 fotos de la pre boda (`024_AlexandrayCesarPreBoda`),
   solo en la página Portafolio, 838 KB entre las 4.
+- **Canje de vale** al reservar («Paquete» → «Canjear vale» + código) y
+  **lista de vales** en Panel → Catálogo → Vales (código, para qué es,
+  servicio, vencimiento, usos, activo). La web solo acepta vales
+  disponibles; una reserva cancelada devuelve el uso.
+- **Mi Espacio AK** (`/mi-espacio-ak`, misma dirección que en el WordPress):
+  el cliente entra con código + WhatsApp (o últimos 4 dígitos) y ve etapas,
+  datos, pagos, sus galerías (sin otra clave) y el mensaje del estudio.
+  Límites de intentos por IP y por código. En la reserva del panel:
+  tarjeta «Mi Espacio AK» (mensaje y «Enviar acceso por WhatsApp»).
 - Fotos de la web más livianas (1920 px, WebP 78: ~40 % menos). Fotos de
   los 9 servicios y la promoción de Navidad importadas desde
   `G:\001_Fotos\000_Exportadas General` con `ak:import-photos` (1.5 MB en total).
 - Publicar cambios: `bash scripts/publicar.sh`. Caché de un año para
   estilos compilados y fotos de la biblioteca.
-- 109 pruebas.
+- 121 pruebas.
 
 ### Siguiente paso
 

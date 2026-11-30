@@ -13,6 +13,7 @@ use App\Http\Controllers\Panel\CatalogController;
 use App\Http\Controllers\Panel\ContentController;
 use App\Http\Controllers\Panel\GalleryController;
 use App\Http\Controllers\Panel\MediaController;
+use App\Http\Controllers\Web\ClientPortalController;
 use App\Http\Controllers\Web\GalleryController as ClientGalleryController;
 use App\Http\Controllers\Panel\ClientController;
 use App\Http\Controllers\Panel\ContractController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\Panel\ReminderController;
 use App\Http\Controllers\Panel\ReportController;
 use App\Http\Controllers\Panel\ReservationController;
 use App\Http\Controllers\Panel\TeamController;
+use App\Http\Controllers\Panel\VoucherController;
 use App\Http\Controllers\Web\PageController;
 use App\Http\Controllers\Web\RequestController;
 use Illuminate\Support\Facades\Route;
@@ -41,6 +43,12 @@ Route::get('/reservar-sesion', [RequestController::class, 'booking'])->name('boo
 Route::post('/reservar-sesion', [RequestController::class, 'storeReservation'])->middleware('throttle:web-requests')->name('booking.store');
 Route::get('/reservar-sesion/disponibilidad', [RequestController::class, 'month'])->middleware('throttle:availability')->name('booking.month');
 // Galería privada del cliente: enlace secreto + clave de 6 números.
+// Mi Espacio AK: el cliente sigue su reserva, pagos y galería (misma dirección que en el WordPress).
+Route::get('/mi-espacio-ak', [ClientPortalController::class, 'show'])->name('portal');
+Route::post('/mi-espacio-ak', [ClientPortalController::class, 'login'])->name('portal.login');
+Route::post('/mi-espacio-ak/salir', [ClientPortalController::class, 'logout'])->name('portal.logout');
+Route::get('/mi-espacio-ak/galeria/{gallery}', [ClientPortalController::class, 'gallery'])->name('portal.gallery');
+
 Route::get('/galeria/{token}', [ClientGalleryController::class, 'show'])->name('gallery');
 Route::post('/galeria/{token}', [ClientGalleryController::class, 'unlock'])->name('gallery.unlock');
 Route::get('/galeria/{token}/foto/{photoId}', [ClientGalleryController::class, 'photo'])->name('gallery.photo');
@@ -83,6 +91,7 @@ Route::prefix('panel')->name('panel.')->group(function () {
         Route::get('/reservas/{reservation}', [ReservationController::class, 'show'])->name('reservations.show');
         Route::put('/reservas/{reservation}/estado', [ReservationController::class, 'status'])->name('reservations.status');
         Route::put('/reservas/{reservation}/precio', [ReservationController::class, 'pricing'])->name('reservations.pricing');
+        Route::put('/reservas/{reservation}/mensaje-cliente', [ReservationController::class, 'clientMessage'])->name('reservations.clientMessage');
         Route::post('/reservas/{reservation}/pagos', [ReservationController::class, 'storePayment'])->name('reservations.payments.store');
         Route::put('/pagos/{payment}/anular', [ReservationController::class, 'voidPayment'])->name('payments.void');
         Route::get('/reservas/{reservation}/contrato', [ContractController::class, 'edit'])->name('contracts.edit');
@@ -116,6 +125,12 @@ Route::prefix('panel')->name('panel.')->group(function () {
         Route::post('/extras', [CatalogController::class, 'saveExtra'])->name('extras.store');
         Route::get('/extras/{extra}', [CatalogController::class, 'extraForm'])->name('extras.edit');
         Route::put('/extras/{extra}', [CatalogController::class, 'saveExtra'])->name('extras.update');
+        Route::get('/vales', [VoucherController::class, 'index'])->name('vouchers');
+        Route::get('/vales/nuevo', [VoucherController::class, 'form'])->name('vouchers.create');
+        Route::post('/vales', [VoucherController::class, 'save'])->name('vouchers.store');
+        Route::get('/vales/{voucher}', [VoucherController::class, 'form'])->name('vouchers.edit');
+        Route::put('/vales/{voucher}', [VoucherController::class, 'save'])->name('vouchers.update');
+        Route::delete('/vales/{voucher}', [VoucherController::class, 'destroy'])->name('vouchers.destroy');
 
         // Contenido de la web
         Route::get('/promociones', [ContentController::class, 'promotions'])->name('promotions');

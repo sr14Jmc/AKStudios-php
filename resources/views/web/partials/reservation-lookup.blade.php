@@ -1,6 +1,7 @@
 {{--
     "Consulta tu reserva": el cliente escribe su código (AK-AAMMDD-NNN) y el
-    WhatsApp con el que reservó, y ve en qué etapa está su solicitud. El
+    WhatsApp con el que reservó (completo o sus últimos 4 dígitos), y ve en
+    qué etapa está su solicitud; para ver todo, entra a Mi Espacio AK. El
     servidor solo devuelve estado, fecha, servicio y paquete (nunca datos
     personales) y limita los intentos para que no se adivinen códigos.
 --}}
@@ -8,7 +9,7 @@
 <div x-data="reservationLookup(@js(['endpoint' => route('booking.lookup')]))" class="rounded-[var(--radius-card)] border border-border bg-surface/70 p-5 sm:p-7">
     <p class="text-xs font-semibold uppercase tracking-[0.25em] text-primary">Seguimiento privado</p>
     <h2 class="mt-2 font-display text-2xl font-bold sm:text-3xl">Consulta tu reserva</h2>
-    <p class="mt-2 text-sm text-muted">Ingresa el código que recibiste y el mismo WhatsApp que registraste.</p>
+    <p class="mt-2 text-sm text-muted">Ingresa el código que recibiste y tu WhatsApp registrado (o solo sus últimos 4 dígitos).</p>
 
     <form @submit.prevent="submit($el)" novalidate class="mt-5 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <div>
@@ -16,7 +17,7 @@
             <input id="field-lookupCode" name="code" placeholder="AK-261030-001" autocapitalize="characters" class="{{ $input }} font-mono uppercase">
         </div>
         <div>
-            <label for="field-lookupPhone" class="mb-2 block text-sm font-medium">WhatsApp registrado</label>
+            <label for="field-lookupPhone" class="mb-2 block text-sm font-medium">WhatsApp o últimos 4 dígitos</label>
             <input id="field-lookupPhone" name="phone" type="tel" autocomplete="tel" placeholder="999 999 999" class="{{ $input }}">
         </div>
         <button type="submit" :disabled="pending" class="{{ \App\Support\Ui::button('primary', 'md', 'h-[50px]') }}">
@@ -58,6 +59,9 @@
                         </li>
                     </template>
                 </ol>
+                <a href="{{ route('portal') }}" class="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
+                    Ver pagos, galería y más en Mi Espacio AK <x-lucide-arrow-right class="size-4" aria-hidden="true" />
+                </a>
             </div>
         </template>
     </div>

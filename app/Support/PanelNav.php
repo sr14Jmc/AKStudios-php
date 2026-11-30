@@ -35,6 +35,7 @@ final class PanelNav
             ['panel.packages', 'Paquetes', 'package'],
             ['panel.extras', 'Extras', 'circle-plus'],
             ['panel.promotions', 'Promociones', 'megaphone'],
+            ['panel.vouchers', 'Vales', 'ticket'],
         ]],
         ['Contenido', false, [
             ['panel.pages', 'Textos de la web', 'type'],

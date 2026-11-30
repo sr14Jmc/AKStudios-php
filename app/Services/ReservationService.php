@@ -34,6 +34,7 @@ class ReservationService
         private AvailabilityService $availability,
         private RequestService $requests,
         private ClientService $clients,
+        private VoucherService $vouchers,
     ) {}
 
     /**
@@ -69,6 +70,10 @@ class ReservationService
             return DB::transaction(function () use ($data, $service, $package, $voucher, $today, $date, $key) {
                 $this->requests->lockDay($date);
                 $this->availability->assertDateBookable($date);
+                if ($voucher) {
+                    // El vale debe existir, estar activo, vigente, con usos libres y ser de este servicio.
+                    $this->vouchers->assertRedeemable($voucher, $service->id, $today);
+                }
 
                 $reservation = ReservationRequest::query()->create([
                     'code' => RequestStatus::reservationCode($today, $this->requests->nextSequence("RES-{$today}")),
@@ -104,22 +109,14 @@ class ReservationService
     }
 
     /**
-     * Consulta pública por código + WhatsApp registrado. Devuelve solo estado,
-     * fecha, servicio y paquete: nada de nombre, teléfono, lugar ni notas
-     * (SPEC cap. 15.3). Si no coincide responde lo mismo que si el código no
-     * existiera, para no revelar qué códigos son reales.
+     * "Consulta tu reserva" (la reserva ya la encontró ClientPortalService con
+     * código + WhatsApp). Devuelve solo estado, fecha, servicio y paquete:
+     * nada de nombre, teléfono, lugar ni notas (SPEC cap. 15.3).
      *
      * @return array<string, mixed>
-     *
-     * @throws RequestRejected
      */
-    public function lookup(string $code, string $phone): array
+    public function publicStatus(ReservationRequest $reservation): array
     {
-        $reservation = ReservationRequest::query()->where('code', $code)->first();
-        if (! $reservation || Clients::phoneKey($reservation->client_phone) !== Clients::phoneKey($phone)) {
-            throw new RequestRejected('NOT_FOUND', 404, 'No encontramos una reserva con ese código y WhatsApp. Revisa los datos.');
-        }
-
         return [
             'code' => $reservation->code,
             'status' => $reservation->status,

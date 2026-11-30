@@ -79,6 +79,15 @@ class ReservationController extends Controller
         return back()->with('success', 'Precio guardado.');
     }
 
+    /** Guarda el mensaje que el cliente ve en Mi Espacio AK (vacío = el texto de bienvenida). */
+    public function clientMessage(Request $request, ReservationRequest $reservation): RedirectResponse
+    {
+        $data = $request->validate(['clientMessage' => ['nullable', 'string', 'max:500']], ['clientMessage.max' => 'Máximo 500 caracteres']);
+        $reservation->update(['client_message' => trim((string) ($data['clientMessage'] ?? '')) ?: null]);
+
+        return redirect()->to(route('panel.reservations.show', $reservation).'#mi-espacio')->with('success', 'Mensaje para el cliente guardado.');
+    }
+
     /** Registra un pago o reembolso. */
     public function storePayment(PaymentForm $form, ReservationRequest $reservation): RedirectResponse
     {

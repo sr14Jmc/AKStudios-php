@@ -99,7 +99,7 @@
             <div>
                 <h2 class="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-primary">Explora</h2>
                 <ul class="space-y-2 text-sm">
-                    @foreach ([...$nav, ['/cotizar', 'Cotizar'], ['/reservar-sesion', 'Reservar sesión']] as [$href, $label])
+                    @foreach ([...$nav, ['/cotizar', 'Cotizar'], ['/reservar-sesion', 'Reservar sesión'], ['/mi-espacio-ak', 'Mi Espacio AK']] as [$href, $label])
                         <li><a href="{{ $href }}" class="text-text/80 hover:text-primary">{{ $label }}</a></li>
                     @endforeach
                 </ul>

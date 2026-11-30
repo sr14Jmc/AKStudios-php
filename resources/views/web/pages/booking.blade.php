@@ -170,7 +170,7 @@
                         </select>
                     </x-web.field>
                     <x-web.field x-cloak x-show="isVoucher" label="Código del vale *" name="voucherCode"
-                        hint="Lo verás impreso en tu vale. Lo verificamos al confirmar tu reserva.">
+                        hint="Lo verás impreso en tu vale. Lo comprobamos al registrar tu solicitud.">
                         <input id="field-voucherCode" name="voucherCode" x-model="voucherCode" maxlength="{{ \App\Domain\Vouchers::MAX_LENGTH }}"
                             autocapitalize="characters" autocomplete="off" placeholder="Ej.: AK-2026-015" class="{{ $input }} font-mono uppercase"
                             :aria-invalid="!!errors.voucherCode" aria-describedby="field-voucherCode-error">

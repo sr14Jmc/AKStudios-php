@@ -17,6 +17,7 @@ use App\Http\Requests\Web\QuoteRequestForm;
 use App\Http\Requests\Web\ReservationLookupForm;
 use App\Http\Requests\Web\ReservationRequestForm;
 use App\Services\AvailabilityService;
+use App\Services\ClientPortalService;
 use App\Services\QuoteService;
 use App\Services\ReservationService;
 use App\Services\WebContentService;
@@ -88,11 +89,12 @@ class RequestController extends Controller
         return response()->json(['status' => 'saved'] + $result, $result['duplicate'] ? 200 : 201);
     }
 
-    /** POST /reservar-sesion/consulta — estado de una reserva (código + WhatsApp). */
-    public function lookup(ReservationLookupForm $form, ReservationService $reservations): JsonResponse
+    /** POST /reservar-sesion/consulta — estado de una reserva (código + WhatsApp completo o últimos 4 dígitos). */
+    public function lookup(ReservationLookupForm $form, ReservationService $reservations, ClientPortalService $portal): JsonResponse
     {
         $data = $form->validated();
+        $reservation = $portal->find($data['code'], $data['phone'], (string) $form->ip());
 
-        return response()->json(['status' => 'found', 'reservation' => $reservations->lookup($data['code'], $data['phone'])]);
+        return response()->json(['status' => 'found', 'reservation' => $reservations->publicStatus($reservation)]);
     }
 }

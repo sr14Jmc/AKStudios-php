@@ -24,7 +24,8 @@ class ReservationLookupForm extends PublicFormRequest
     {
         return [
             'code' => ['required', 'string', 'regex:/^AK-\d{6}-\d{3}$/'],
-            'phone' => ['required', 'string', 'regex:'.self::PHONE_PATTERN],
+            // WhatsApp completo o solo sus últimos 4 dígitos (como en Mi Espacio AK).
+            'phone' => ['required', 'string', 'regex:/^(\d{4}|\+?[0-9\s-]{7,20})$/'],
         ];
     }
 
@@ -34,8 +35,8 @@ class ReservationLookupForm extends PublicFormRequest
         return [
             'code.required' => 'El código tiene la forma AK-261030-001',
             'code.regex' => 'El código tiene la forma AK-261030-001',
-            'phone.required' => 'Escribe el WhatsApp con el que reservaste',
-            'phone.regex' => 'Escribe el WhatsApp con el que reservaste',
+            'phone.required' => 'Escribe tu WhatsApp o sus últimos 4 dígitos',
+            'phone.regex' => 'Escribe tu WhatsApp o sus últimos 4 dígitos',
         ];
     }
 }

@@ -181,6 +181,7 @@ class PublicRequestsTest extends TestCase
         $this->postJson('/reservar-sesion', $this->reservation(['packageId' => 'canje-vale', 'voucherCode' => '<script>']))
             ->assertStatus(422);
 
+        \App\Models\Voucher::query()->create(['code' => 'AK 2026-015', 'description' => 'Sorteo', 'max_uses' => 1]);
         $code = $this->postJson('/reservar-sesion', $this->reservation(['packageId' => 'canje-vale', 'voucherCode' => '  ak  2026-015 ']))
             ->assertCreated()->json('code');
         $r = ReservationRequest::query()->sole();

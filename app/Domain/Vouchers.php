@@ -3,8 +3,9 @@
 /**
  * Canje de vale al reservar: en vez de un paquete, el cliente elige
  * "Canjear vale" y escribe el código de su vale (regalo, sorteo, campaña…).
- * La web no lo valida contra una lista: el estudio lo verifica al confirmar
- * la reserva, igual que el precio.
+ * La web lo comprueba contra la lista de vales del panel (Catálogo → Vales):
+ * que exista, esté activo, no haya vencido, le queden usos y sea del
+ * servicio elegido. Una reserva cancelada devuelve el uso.
  */
 
 namespace App\Domain;
@@ -27,5 +28,48 @@ final class Vouchers
     public static function normalize(string $code): string
     {
         return strtoupper((string) preg_replace('/\s+/', ' ', trim($code)));
+    }
+
+    /**
+     * Por qué un vale no se puede canjear (null = sí se puede).
+     *
+     * @param  array{active: bool, expiresOn: ?string, maxUses: int, serviceId: ?string, serviceName: ?string}|null  $voucher
+     * @param  int  $used  usos ya hechos (reservas no canceladas con el código)
+     * @param  string  $today  "YYYY-MM-DD" en Lima
+     * @param  string  $serviceId  servicio que eligió el cliente
+     */
+    public static function problem(?array $voucher, int $used, string $today, string $serviceId): ?string
+    {
+        return match (true) {
+            $voucher === null => 'Ese código de vale no existe. Revísalo o escríbenos por WhatsApp.',
+            ! $voucher['active'] => 'Ese vale ya no está activo. Escríbenos por WhatsApp.',
+            $voucher['expiresOn'] !== null && $voucher['expiresOn'] < $today => 'Ese vale venció el '.CalendarDate::format($voucher['expiresOn']).'.',
+            $used >= $voucher['maxUses'] => 'Ese vale ya fue canjeado.',
+            $voucher['serviceId'] !== null && $voucher['serviceId'] !== $serviceId => 'Ese vale es para '.($voucher['serviceName'] ?? 'otro servicio').'. Elige ese servicio.',
+            default => null,
+        };
+    }
+
+    /** Estado para la lista del panel. */
+    public static function status(bool $active, ?string $expiresOn, int $used, int $maxUses, string $today): string
+    {
+        return match (true) {
+            ! $active => 'Desactivado',
+            $used >= $maxUses => $maxUses === 1 ? 'Canjeado' : 'Agotado',
+            $expiresOn !== null && $expiresOn < $today => 'Vencido',
+            default => 'Disponible',
+        };
+    }
+
+    /** Código nuevo sugerido: "AK-" + 6 letras/números sin los que se confunden (0/O, 1/I/L). */
+    public static function suggestCode(): string
+    {
+        $alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        $code = '';
+        for ($i = 0; $i < 6; $i++) {
+            $code .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+        }
+
+        return 'AK-'.$code;
     }
 }

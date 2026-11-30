@@ -43,7 +43,9 @@
                 <x-panel.detail-list :items="[
                     'Servicio' => $r->service_name ?? $r->service_id,
                     'Paquete' => $r->package_name ?? 'Aún no lo decide',
-                    'Código del vale' => $r->voucher_code ? $r->voucher_code.' (verificar al confirmar)' : null,
+                    'Vale canjeado' => $r->voucher_code
+                        ? $r->voucher_code.(($vd = \App\Models\Voucher::query()->where('code', $r->voucher_code)->value('description')) ? ' · '.$vd : '')
+                        : null,
                     'Fecha' => Ui::date($r->event_date),
                     'Hora aprox.' => $r->start_time ?? 'Por definir',
                     'Lugar' => $r->location,
@@ -175,6 +177,25 @@
             </x-panel.card>
             <x-panel.card title="Contrato" id="contrato" class="scroll-mt-24">
                 @include('panel.contracts.card', ['contract' => $r->contract])
+            </x-panel.card>
+            <x-panel.card title="Mi Espacio AK" id="mi-espacio" class="scroll-mt-6">
+                @php
+                    $portalUrl = rtrim((string) config('app.url'), '/').'/mi-espacio-ak';
+                    $portalMessage = 'Hola '.explode(' ', trim($r->client_name))[0].", puedes seguir tu reserva, pagos y galería en tu espacio privado:\n{$portalUrl}\n\nCódigo de reserva: {$r->code}\nWhatsApp: el número con el que reservaste (o solo sus últimos 4 dígitos).";
+                @endphp
+                <p class="mb-3 text-sm text-muted">El cliente entra con su código y su WhatsApp y ve el estado, sus pagos, su galería y este mensaje.</p>
+                <form method="POST" action="{{ route('panel.reservations.clientMessage', $r) }}" class="space-y-3">
+                    @csrf @method('PUT')
+                    <x-panel.field label="Mensaje para el cliente" name="clientMessage" hint="Opcional. Ej.: «Tu sesión está confirmada. Nos vemos pronto.»">
+                        <textarea id="field-clientMessage" name="clientMessage" rows="3" maxlength="500" class="{{ Ui::PANEL_INPUT }}">{{ old('clientMessage', $r->client_message) }}</textarea>
+                    </x-panel.field>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="submit" class="{{ Ui::panelButton('outline') }}"><x-lucide-save class="size-4" aria-hidden="true" /> Guardar mensaje</button>
+                        <a href="{{ \App\Domain\Contact::whatsappUrl($r->client_phone, $portalMessage) }}" target="_blank" rel="noreferrer" class="{{ Ui::panelButton() }}">
+                            <x-lucide-message-circle class="size-4" aria-hidden="true" /> Enviar acceso por WhatsApp
+                        </a>
+                    </div>
+                </form>
             </x-panel.card>
             <x-panel.card title="Galería">
                 @php $galleries = app(\App\Services\GalleryService::class)->list($r->id); @endphp
