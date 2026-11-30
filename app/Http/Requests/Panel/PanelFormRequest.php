@@ -48,6 +48,22 @@ abstract class PanelFormRequest extends FormRequest
         };
     }
 
+    /** Regla: foto de la biblioteca ("/uploads/…", "/images/…") o URL https://. Vacío = sin foto. */
+    protected function image(): array
+    {
+        return ['nullable', 'string', 'max:500', function (string $attribute, mixed $value, Closure $fail) {
+            if (is_string($value) && $value !== '' && ! str_starts_with($value, '/') && ! preg_match('#^https?://#', $value)) {
+                $fail('Usa una foto de la biblioteca o una URL https://');
+            }
+        }];
+    }
+
+    /** Texto de varias líneas → lista sin líneas vacías. */
+    protected function lines(?string $value): array
+    {
+        return array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $value))));
+    }
+
     /** Céntimos de un campo en soles (0 si está vacío). */
     protected function cents(?string $value): int
     {

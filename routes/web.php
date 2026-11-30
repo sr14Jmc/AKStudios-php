@@ -9,6 +9,9 @@
 use App\Http\Controllers\Panel\AccountController;
 use App\Http\Controllers\Panel\AuthController;
 use App\Http\Controllers\Panel\CalendarController;
+use App\Http\Controllers\Panel\CatalogController;
+use App\Http\Controllers\Panel\ContentController;
+use App\Http\Controllers\Panel\MediaController;
 use App\Http\Controllers\Panel\ClientController;
 use App\Http\Controllers\Panel\ContractController;
 use App\Http\Controllers\Panel\DashboardController;
@@ -86,6 +89,55 @@ Route::prefix('panel')->name('panel.')->group(function () {
         Route::get('/clientes/{client}', [ClientController::class, 'show'])->name('clients.show');
         Route::get('/clientes/{client}/editar', [ClientController::class, 'edit'])->name('clients.edit');
         Route::put('/clientes/{client}', [ClientController::class, 'update'])->name('clients.update');
+
+        // Catálogo
+        Route::get('/servicios', [CatalogController::class, 'categories'])->name('categories');
+        Route::get('/servicios/nuevo', [CatalogController::class, 'categoryForm'])->name('categories.create');
+        Route::post('/servicios', [CatalogController::class, 'saveCategory'])->name('categories.store');
+        Route::get('/servicios/{category}', [CatalogController::class, 'categoryForm'])->name('categories.edit');
+        Route::put('/servicios/{category}', [CatalogController::class, 'saveCategory'])->name('categories.update');
+        Route::get('/paquetes', [CatalogController::class, 'packages'])->name('packages');
+        Route::get('/paquetes/nuevo', [CatalogController::class, 'packageForm'])->name('packages.create');
+        Route::post('/paquetes', [CatalogController::class, 'savePackage'])->name('packages.store');
+        Route::get('/paquetes/{package}', [CatalogController::class, 'packageForm'])->name('packages.edit');
+        Route::put('/paquetes/{package}', [CatalogController::class, 'savePackage'])->name('packages.update');
+        Route::put('/paquetes/{package}/destacar', [CatalogController::class, 'toggleFeatured'])->name('packages.featured');
+        Route::put('/paquetes/{package}/visible', [CatalogController::class, 'toggleActive'])->name('packages.active');
+        Route::get('/extras', [CatalogController::class, 'extras'])->name('extras');
+        Route::get('/extras/nuevo', [CatalogController::class, 'extraForm'])->name('extras.create');
+        Route::post('/extras', [CatalogController::class, 'saveExtra'])->name('extras.store');
+        Route::get('/extras/{extra}', [CatalogController::class, 'extraForm'])->name('extras.edit');
+        Route::put('/extras/{extra}', [CatalogController::class, 'saveExtra'])->name('extras.update');
+
+        // Contenido de la web
+        Route::get('/promociones', [ContentController::class, 'promotions'])->name('promotions');
+        Route::get('/promociones/nueva', [ContentController::class, 'promotionForm'])->name('promotions.create');
+        Route::post('/promociones', [ContentController::class, 'savePromotion'])->name('promotions.store');
+        Route::get('/promociones/{promotion}', [ContentController::class, 'promotionForm'])->name('promotions.edit');
+        Route::put('/promociones/{promotion}', [ContentController::class, 'savePromotion'])->name('promotions.update');
+        Route::delete('/promociones/{promotion}', [ContentController::class, 'deletePromotion'])->name('promotions.destroy');
+        Route::get('/testimonios', [ContentController::class, 'testimonials'])->name('testimonials');
+        Route::get('/testimonios/nuevo', [ContentController::class, 'testimonialForm'])->name('testimonials.create');
+        Route::post('/testimonios', [ContentController::class, 'saveTestimonial'])->name('testimonials.store');
+        Route::get('/testimonios/{testimonial}', [ContentController::class, 'testimonialForm'])->name('testimonials.edit');
+        Route::put('/testimonios/{testimonial}', [ContentController::class, 'saveTestimonial'])->name('testimonials.update');
+        Route::delete('/testimonios/{testimonial}', [ContentController::class, 'deleteTestimonial'])->name('testimonials.destroy');
+        Route::get('/portafolio', [ContentController::class, 'portfolio'])->name('portfolio');
+        Route::get('/portafolio/nuevo', [ContentController::class, 'portfolioForm'])->name('portfolio.create');
+        Route::post('/portafolio', [ContentController::class, 'savePortfolio'])->name('portfolio.store');
+        Route::get('/portafolio/{item}', [ContentController::class, 'portfolioForm'])->name('portfolio.edit');
+        Route::put('/portafolio/{item}', [ContentController::class, 'savePortfolio'])->name('portfolio.update');
+        Route::delete('/portafolio/{item}', [ContentController::class, 'deletePortfolio'])->name('portfolio.destroy');
+        Route::get('/textos', [ContentController::class, 'pages'])->name('pages');
+        Route::put('/textos', [ContentController::class, 'savePages'])->name('pages.save');
+        Route::get('/datos', [ContentController::class, 'site'])->name('site');
+        Route::put('/datos', [ContentController::class, 'saveSite'])->name('site.save');
+
+        // Biblioteca de fotos
+        Route::get('/fotos', [MediaController::class, 'index'])->name('media');
+        Route::get('/fotos/lista', [MediaController::class, 'list'])->name('media.list');
+        Route::post('/fotos', [MediaController::class, 'store'])->name('media.store');
+        Route::delete('/fotos/{asset}', [MediaController::class, 'destroy'])->name('media.destroy');
 
         Route::get('/calendario', [CalendarController::class, 'index'])->name('calendar');
         Route::post('/calendario/bloqueos', [CalendarController::class, 'block'])->name('calendar.block');

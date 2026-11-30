@@ -182,8 +182,125 @@ function staffQuoteBuilder(config) {
     };
 }
 
+/** Encabezados para pedidos JSON del panel (con el token CSRF). */
+function jsonHeaders() {
+    return { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '' };
+}
+
+/**
+ * Sube una foto a la biblioteca. Devuelve { ok: true, asset } o
+ * { ok: false, error } con el mensaje del servidor.
+ */
+export async function uploadMedia(url, file, alt) {
+    const form = new FormData();
+    form.set('file', file);
+    form.set('alt', alt);
+    try {
+        const res = await fetch(url, { method: 'POST', headers: jsonHeaders(), body: form });
+        const body = await res.json().catch(() => ({}));
+        if (res.ok) return { ok: true, asset: body };
+        if (res.status === 413) return { ok: false, error: 'La foto es demasiado pesada para el servidor.' };
+        return { ok: false, error: body.message || 'No se pudo subir la foto.' };
+    } catch {
+        return { ok: false, error: 'Sin conexión. Inténtalo de nuevo.' };
+    }
+}
+
+/** Campo de foto de los formularios: subir, elegir de la biblioteca o quitar. */
+function imageField(config) {
+    return {
+        value: config.value,
+        message: '',
+        pending: false,
+        library: null,
+        async upload(file) {
+            this.message = '';
+            this.pending = true;
+            const result = await uploadMedia(config.uploadUrl, file, config.label);
+            this.pending = false;
+            if (result.ok) this.value = result.asset.url;
+            else this.message = result.error;
+            this.$refs.file.value = '';
+        },
+        async openLibrary() {
+            this.pending = true;
+            try {
+                const res = await fetch(config.listUrl, { headers: jsonHeaders() });
+                this.library = res.ok ? await res.json() : [];
+            } catch {
+                this.message = 'No se pudo abrir la biblioteca.';
+            }
+            this.pending = false;
+        },
+    };
+}
+
+/** Biblioteca de fotos: sube varias a la vez, una por una, mostrando el avance. */
+function mediaUploader(config) {
+    return {
+        progress: '',
+        errors: [],
+        busy: false,
+        async upload(files) {
+            const list = [...files];
+            this.errors = [];
+            this.busy = true;
+            let done = 0;
+            for (const [i, file] of list.entries()) {
+                this.progress = `Subiendo ${i + 1} de ${list.length}: ${file.name}`;
+                const alt = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+                const result = await uploadMedia(config.uploadUrl, file, alt);
+                if (result.ok) done++;
+                else this.errors.push(`${file.name}: ${result.error}`);
+            }
+            this.progress = '';
+            this.busy = false;
+            // Si alguna subió, se recarga para verla en la lista.
+            if (done > 0 && this.errors.length === 0) window.location.reload();
+            else if (done > 0) this.progress = `${done} subidas. Recarga para verlas.`;
+        },
+    };
+}
+
+let rowKey = 0;
+
+/**
+ * Textos de la web: todo el contenido en un objeto que se edita con
+ * x-model y se envía como JSON. `_k` es una clave interna para las filas que
+ * se agregan, quitan o mueven (se descarta al guardar).
+ */
+function pagesEditor(config) {
+    const data = JSON.parse(JSON.stringify(config.data));
+    for (const list of [data.process, data.faqs]) list.forEach((row) => (row._k = ++rowKey));
+    return {
+        data,
+        errors: config.errors ?? {},
+        sections: config.sections,
+        /** Primer error del servidor de un campo ("hero.title", "faqs.2.q"…). */
+        err(path) {
+            return this.errors[path]?.[0] ?? '';
+        },
+        /** [nombre, ayuda, tipo de encabezado] de una sección del inicio. */
+        info(id) {
+            return this.sections[id] ?? [id, '', 'none'];
+        },
+        /** Mueve una fila una posición arriba (-1) o abajo (+1). */
+        move(list, i, dir) {
+            const j = i + dir;
+            if (j < 0 || j >= list.length) return;
+            [list[i], list[j]] = [list[j], list[i]];
+        },
+        add(list, blank) {
+            list.push({ ...blank, _k: ++rowKey });
+        },
+    };
+}
+
 /** Registra los componentes en Alpine (antes de Alpine.start()). */
 export function registerPanelComponents(Alpine) {
+    Alpine.data('pagesEditor', pagesEditor);
+    Alpine.data('imageField', imageField);
+    Alpine.data('mediaUploader', mediaUploader);
     Alpine.data('convertForm', convertForm);
     Alpine.data('staffQuoteBuilder', staffQuoteBuilder);
 }

@@ -22,3 +22,6 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Fotos subidas desde el panel (se respaldan aparte, no van al repositorio)
+/public/uploads
