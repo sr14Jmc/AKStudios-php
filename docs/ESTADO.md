@@ -63,6 +63,8 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
   la papelera explica por qué y sugiere ocultarlo. Eliminar un servicio
   elimina sus paquetes (si ninguno se usó). El catálogo inicial ya no
   reaparece si se eliminan servicios (`db:seed` lo carga una sola vez).
+- Medido en la web real (inicio recorrido completo, Edge): fotos en
+  celular 2,2 MB → 0,93 MB; en computadora 2,4 MB → 0,54 MB.
 - 146 pruebas.
 
 ### Siguiente paso
