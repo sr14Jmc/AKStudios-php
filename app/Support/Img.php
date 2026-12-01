@@ -16,8 +16,11 @@ use App\Services\MediaService;
 
 final class Img
 {
-    /** Tamaños por defecto: tarjetas en 1 columna (celular), 2 (tablet) o 3 (computadora). */
-    public const CARD_SIZES = '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw';
+    /**
+     * Ancho real de una tarjeta: 3 columnas (computadora), 2 (tablet) o 1 con
+     * márgenes (celular). Mientras más exacto, más liviana la copia elegida.
+     */
+    public const CARD_SIZES = '(min-width: 1280px) 392px, (min-width: 1024px) 31vw, (min-width: 640px) calc(50vw - 2.5rem), calc(100vw - 2rem)';
 
     /** @var array<string, array<int, int>> anchos disponibles por foto (memoria de la petición) */
     private static array $cache = [];

@@ -34,7 +34,7 @@
             <div aria-hidden="true" class="absolute inset-0 rounded-full border border-primary/10"></div>
             {{-- Brillo fijo en vez de drop-shadow: el diafragma se anima y una sombra desenfocada se recalcularía en cada cuadro. --}}
             <div aria-hidden="true" class="glow-gold-soft absolute inset-[12%] translate-y-[6%]"></div>
-            <x-web.aperture-logo loop eager class="animate-float w-[82%]" />
+            <x-web.aperture-logo loop eager sizes="(min-width: 1024px) 23rem, (min-width: 640px) 20rem, 14rem" class="animate-float w-[82%]" />
         </div>
     </div>
 </section>

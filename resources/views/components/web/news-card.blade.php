@@ -10,7 +10,7 @@
 @endphp
 <article {{ $attributes->merge(['class' => 'group relative flex h-full overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface transition-colors hover:border-primary/50 '.($lead ? 'flex-col lg:flex-row' : 'flex-col')]) }}>
     <div class="relative shrink-0 overflow-hidden {{ $lead ? 'aspect-[16/10] lg:aspect-auto lg:min-h-[26rem] lg:w-3/5' : 'aspect-[16/10]' }}">
-        <x-web.photo :src="$cover" :alt="$post->cover_alt ?: $post->title" :eager="$eager" :sizes="$lead ? '(min-width: 1024px) 60vw, 100vw' : \App\Support\Img::CARD_SIZES" class="size-full transition-transform duration-700 group-hover:scale-105" />
+        <x-web.photo :src="$cover" :alt="$post->cover_alt ?: $post->title" :eager="$eager" :sizes="$lead ? '(min-width: 1024px) 60vw, calc(100vw - 2rem)' : \App\Support\Img::CARD_SIZES" class="size-full transition-transform duration-700 group-hover:scale-105" />
         <span class="absolute left-4 top-4 rounded-full bg-background/90 px-3 py-1 text-xs font-semibold text-primary">{{ $post->categoryLabel() }}</span>
         @if ($lead && $post->featured)
             <span class="absolute right-4 top-4 inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-on-primary"><x-lucide-star class="size-3.5" aria-hidden="true" /> Destacado</span>
