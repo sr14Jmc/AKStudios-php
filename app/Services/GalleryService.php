@@ -16,6 +16,14 @@
  * Los archivos viven en storage/app/galleries/<galería>/ (carpeta privada:
  * solo se sirven por las rutas del panel o con la clave del cliente).
  *
+ * Para no usar el hosting como almacén:
+ * - Las fotos de prueba se borran del servidor PROOF_KEEP_DAYS (7) días
+ *   después de que el cliente envía su selección, o de cerrar la galería
+ *   (php artisan ak:galleries-cleanup, cada noche). La lista de elegidas
+ *   (nombres) se conserva.
+ * - O ni se suben: con un enlace externo (Drive, Pixieset…) el cliente ve
+ *   ahí sus fotos y escribe en la web los números de sus elegidas.
+ *
  * Traslado de `galleries.service.ts` (sharp → GD).
  */
 
@@ -85,7 +93,8 @@ class GalleryService
             $g->counts = [
                 'prueba' => (int) ($photos->first(fn ($p) => $p->gallery_id === $g->id && $p->kind === 'prueba')?->n ?? 0),
                 'final' => (int) ($photos->first(fn ($p) => $p->gallery_id === $g->id && $p->kind === 'final')?->n ?? 0),
-                'picked' => (int) ($picks[$g->id] ?? 0),
+                // Con enlace externo, las elegidas son las que escribió.
+                'picked' => $g->isExternal() ? count($g->writtenSelection()) : (int) ($picks[$g->id] ?? 0),
             ];
         }
     }
@@ -156,13 +165,14 @@ class GalleryService
         }
     }
 
-    /** Cambia título, límite, indicaciones y enlace de entrega. */
+    /** Cambia título, límite, indicaciones, enlace externo de las fotos y enlace de entrega. */
     public function update(Gallery $gallery, array $input): void
     {
         $gallery->update([
             'title' => $input['title'],
             'selection_limit' => $input['selectionLimit'],
             'instructions' => $input['instructions'],
+            'external_url' => $input['externalUrl'] ?? $gallery->external_url,
             'delivery_url' => $input['deliveryUrl'],
         ]);
     }
@@ -184,9 +194,12 @@ class GalleryService
         if ($reopening && ! $note) {
             throw new RequestRejected('VALIDATION_ERROR', 400, 'Escribe el motivo para reabrir la selección.', ['note' => 'Escribe el motivo']);
         }
+        if ($reopening && $gallery->photos_purged_at && ! $gallery->isExternal()) {
+            throw new RequestRejected('CONFLICT', 409, 'Las fotos de prueba ya se borraron del servidor ('.Galleries::PROOF_KEEP_DAYS.' días después de la selección). Para que vuelva a elegir, pega en Ajustes el enlace externo de las fotos o crea una galería nueva.');
+        }
         $this->withCounts(collect([$gallery]));
-        if ($to === 'abierta' && $gallery->counts['prueba'] === 0) {
-            throw new RequestRejected('CONFLICT', 409, 'Sube al menos una foto de prueba antes de abrir la galería.');
+        if ($to === 'abierta' && $gallery->counts['prueba'] === 0 && ! $gallery->isExternal()) {
+            throw new RequestRejected('CONFLICT', 409, 'Sube al menos una foto de prueba (o pega en Ajustes el enlace externo de las fotos) antes de abrir la galería.');
         }
         if ($to === 'lista' && $gallery->counts['final'] === 0 && ! $gallery->delivery_url) {
             throw new RequestRejected('CONFLICT', 409, 'Sube las fotos finales o pega el enlace de entrega antes de marcarla como lista.');
@@ -213,6 +226,9 @@ class GalleryService
     {
         if ($gallery->status === 'cerrada') {
             throw new RequestRejected('CONFLICT', 409, 'La galería está cerrada.');
+        }
+        if ($kind === 'prueba' && $gallery->photos_purged_at) {
+            throw new RequestRejected('CONFLICT', 409, 'Las fotos de prueba de esta galería ya se borraron tras la selección. Para una nueva selección, crea otra galería.');
         }
         if ($file->getSize() > self::MAX_UPLOAD_MB * 1024 * 1024) {
             throw new RequestRejected('FILE_TOO_LARGE', 413, 'La foto pesa más de '.self::MAX_UPLOAD_MB.' MB.');
@@ -286,6 +302,14 @@ class GalleryService
     /** Lista de elegidas en CSV para quien edita: número, archivo original y fecha. */
     public function selectionCsv(Gallery $gallery): string
     {
+        if ($gallery->isExternal()) {
+            $lines = ['N.°,Foto elegida (escrita por el cliente)'];
+            foreach ($gallery->writtenSelection() as $i => $item) {
+                $lines[] = ($i + 1).',"'.str_replace('"', '""', $item).'"';
+            }
+
+            return "\u{FEFF}".implode("\r\n", $lines)."\r\n";
+        }
         $rows = DB::table('gallery_picks')->join('gallery_photos', 'gallery_photos.id', '=', 'gallery_picks.photo_id')
             ->where('gallery_picks.gallery_id', $gallery->id)->orderBy('gallery_photos.sort_order')
             ->get(['gallery_photos.original_name', 'gallery_picks.created_at']);
@@ -370,9 +394,88 @@ class GalleryService
         $this->note($gallery, "El cliente envió su selección de «{$gallery->title}»: {$count} fotos.");
     }
 
-    /** Nombres de los archivos elegidos, en orden. */
-    private function pickedNames(Gallery $gallery): array
+    /**
+     * Galería con enlace externo: guarda la lista que escribió el cliente
+     * (borrador) o la envía como selección definitiva. Devuelve cuántas fotos
+     * tiene la lista.
+     *
+     * @throws RequestRejected
+     */
+    public function saveSelectionText(Gallery $gallery, string $text, bool $submit): int
     {
+        if (! $gallery->isExternal()) {
+            throw new RequestRejected('CONFLICT', 409, 'En esta galería eliges tocando el corazón de cada foto.');
+        }
+        if (! Galleries::clientCanPick($gallery->status)) {
+            throw new RequestRejected('CONFLICT', 409, 'Tu selección ya fue enviada. Si necesitas cambiarla, escríbenos.');
+        }
+        $text = mb_substr(trim($text), 0, 5000);
+        $items = Galleries::parseSelection($text);
+        if (! $submit) {
+            $gallery->update(['selection_text' => $text]);
+
+            return count($items);
+        }
+        if ($problem = Galleries::selectionError(count($items), $gallery->selection_limit)) {
+            throw new RequestRejected('CONFLICT', 409, $problem, ['selection' => $problem]);
+        }
+        $updated = Gallery::query()->whereKey($gallery->id)->where('status', 'abierta')
+            ->update(['selection_text' => $text, 'status' => 'enviada', 'submitted_at' => now(), 'updated_at' => now()]);
+        if ($updated === 0) {
+            throw new RequestRejected('CONFLICT', 409, 'Tu selección ya fue enviada.');
+        }
+        $this->note($gallery, "El cliente envió su selección de «{$gallery->title}»: ".count($items).' fotos: '.implode(', ', $items));
+
+        return count($items);
+    }
+
+    /**
+     * Borra del servidor los archivos de las fotos de prueba (la lista de
+     * elegidas se conserva: los nombres quedan en la base). Queda anotado.
+     */
+    public function purgeProofs(Gallery $gallery): int
+    {
+        $proofs = GalleryPhoto::query()->where('gallery_id', $gallery->id)->where('kind', 'prueba')->get();
+        foreach ($proofs as $photo) {
+            @unlink($this->path($photo));
+        }
+        $gallery->update(['photos_purged_at' => now()]);
+        $this->note($gallery, "Se borraron del servidor las {$proofs->count()} fotos de prueba de «{$gallery->title}» (".Galleries::PROOF_KEEP_DAYS.' días después de la selección). La lista de elegidas se conserva.');
+
+        return $proofs->count();
+    }
+
+    /**
+     * Limpieza nocturna (ak:galleries-cleanup): borra las fotos de prueba de
+     * las galerías cuya selección se envió hace PROOF_KEEP_DAYS días o más, o
+     * que se cerraron hace ese tiempo.
+     *
+     * @return array{galleries: int, photos: int}
+     */
+    public function cleanup(): array
+    {
+        $limit = now()->subDays(Galleries::PROOF_KEEP_DAYS);
+        $due = Gallery::query()->whereNull('photos_purged_at')
+            ->whereExists(fn ($q) => $q->from('gallery_photos')->whereColumn('gallery_photos.gallery_id', 'galleries.id')->where('kind', 'prueba'))
+            ->where(fn ($q) => $q
+                ->where(fn ($q) => $q->whereNotNull('submitted_at')->where('submitted_at', '<=', $limit)->where('status', '!=', 'abierta'))
+                ->orWhere(fn ($q) => $q->where('status', 'cerrada')->where('updated_at', '<=', $limit)))
+            ->get();
+        $photos = 0;
+        foreach ($due as $gallery) {
+            $photos += $this->purgeProofs($gallery);
+        }
+
+        return ['galleries' => $due->count(), 'photos' => $photos];
+    }
+
+    /** Nombres de los archivos elegidos (o lo que escribió el cliente), en orden. */
+    public function pickedNames(Gallery $gallery): array
+    {
+        if ($gallery->isExternal()) {
+            return $gallery->writtenSelection();
+        }
+
         return DB::table('gallery_picks')->join('gallery_photos', 'gallery_photos.id', '=', 'gallery_picks.photo_id')
             ->where('gallery_picks.gallery_id', $gallery->id)->orderBy('gallery_photos.sort_order')->pluck('gallery_photos.original_name')->all();
     }

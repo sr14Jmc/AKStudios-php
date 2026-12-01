@@ -77,6 +77,7 @@ Route::post('/galeria/{token}', [ClientGalleryController::class, 'unlock'])->nam
 Route::get('/galeria/{token}/foto/{photoId}', [ClientGalleryController::class, 'photo'])->name('gallery.photo');
 Route::post('/galeria/{token}/elegir', [ClientGalleryController::class, 'pick'])->middleware('throttle:gallery-picks')->name('gallery.pick');
 Route::post('/galeria/{token}/enviar', [ClientGalleryController::class, 'submit'])->name('gallery.submit');
+Route::post('/galeria/{token}/lista', [ClientGalleryController::class, 'selection'])->middleware('throttle:gallery-picks')->name('gallery.selection');
 // Pocos intentos por minuto para que no se adivinen códigos.
 Route::post('/reservar-sesion/consulta', [RequestController::class, 'lookup'])->middleware('throttle:booking-lookup')->name('booking.lookup');
 

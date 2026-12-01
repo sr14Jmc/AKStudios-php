@@ -82,6 +82,21 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
   ejemplos oficiales de AWS. `php artisan ak:r2-check` prueba la conexión.
 - 153 pruebas.
 
+### Hecho — Galerías de selección sin almacén en el hosting
+
+- **Enlace externo**: en Ajustes de la galería se puede pegar el enlace del
+  álbum (Drive, Pixieset…). El cliente ve ahí sus fotos y en la web escribe
+  los números de sus elegidas ("12, 15, 30-35, IMG_2045"): cuenta en vivo,
+  guarda borrador, respeta el límite del paquete y envía (queda bloqueada
+  igual que con corazones). El panel muestra la lista y la baja en CSV.
+- **Las fotos de prueba se borran del servidor 7 días después** de que el
+  cliente envía su selección (o de cerrar la galería):
+  `php artisan ak:galleries-cleanup`, cada noche por cron (02:45). La lista
+  de elegidas (nombres) se conserva en el panel, el CSV y la vista del
+  cliente. Con las pruebas borradas no se reabre la selección (se usa el
+  enlace externo o una galería nueva).
+- 156 pruebas.
+
 ### Pendiente de las entregas
 
 - El dueño escribe los `R2_*` (llave `ak-web-descargas`) en el `.env` del

@@ -34,6 +34,9 @@
             ][$to];
         };
         $input = Ui::PANEL_INPUT;
+        $external = $g->isExternal();
+        $purged = (bool) $g->photos_purged_at;
+        $chosen = app(\App\Services\GalleryService::class)->pickedNames($g);
     @endphp
 
     <x-panel.page-title :title="$g->title">
@@ -54,7 +57,15 @@
         @endif
         · {{ $picked }}
         @if ($g->submitted_at)<span class="text-sm">· selección enviada el {{ Ui::dateTime($g->submitted_at) }}</span>@endif
+        @if ($external)<span class="inline-flex items-center gap-1 rounded-full bg-sky-400/15 px-2 py-0.5 text-xs font-semibold text-sky-300"><x-lucide-external-link class="size-3" aria-hidden="true" /> Fotos en enlace externo</span>@endif
     </p>
+
+    {{-- Las fotos de prueba no se guardan para siempre en el hosting. --}}
+    @if ($purged)
+        <p class="mb-6 flex gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-muted"><x-lucide-trash-2 class="mt-0.5 size-4 shrink-0" aria-hidden="true" /> Las fotos de prueba se borraron del servidor el {{ Ui::dateTime($g->photos_purged_at, false) }}. La lista de elegidas se conserva (abajo y en «Lista de elegidas»).</p>
+    @elseif ($g->submitted_at && $g->counts['prueba'] > 0)
+        <p class="mb-6 flex gap-2 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm"><x-lucide-clock class="mt-0.5 size-4 shrink-0" aria-hidden="true" /> Las fotos de prueba se borrarán del servidor el {{ Ui::dateTime($g->proofsPurgeDate(), false) }} ({{ Galleries::PROOF_KEEP_DAYS }} días después de la selección). Descarga la lista de elegidas antes si la necesitas; se conserva igual.</p>
+    @endif
 
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_360px]">
         <div class="min-w-0 space-y-6">
@@ -127,7 +138,17 @@
                 @if ($g->counts['picked'] > 0)
                     <x-slot:actions><a href="{{ route('panel.galleries.csv', $g) }}" download class="{{ Ui::panelButton('outline') }}"><x-lucide-file-down class="size-4" aria-hidden="true" /> Lista de elegidas</a></x-slot:actions>
                 @endif
-                <div x-data="{ tab: 'prueba', onlyPicked: false }">
+                @if (($external || $purged) && $chosen)
+                    <div class="mb-5 rounded-xl border border-primary/30 bg-primary/5 p-4">
+                        <p class="text-sm font-semibold">{{ $external ? 'Selección escrita por el cliente' : 'Fotos elegidas' }} ({{ count($chosen) }})</p>
+                        <ul class="mt-2 flex flex-wrap gap-1.5">
+                            @foreach ($chosen as $item)<li class="rounded-full bg-primary/15 px-2.5 py-0.5 font-mono text-xs text-primary">{{ $item }}</li>@endforeach
+                        </ul>
+                    </div>
+                @elseif ($external)
+                    <p class="mb-5 rounded-xl border border-dashed border-border p-4 text-sm text-muted">El cliente ve sus fotos en <a href="{{ $g->external_url }}" target="_blank" rel="noreferrer" class="text-primary hover:underline">el enlace externo</a> y escribirá aquí los números de sus elegidas.</p>
+                @endif
+                <div x-data="{ tab: '{{ $external || $purged ? 'final' : 'prueba' }}', onlyPicked: false }">
                     <div class="mb-4 flex flex-wrap items-center gap-2">
                         @foreach (['prueba' => 'Prueba', 'final' => 'Finales'] as $k => $text)
                             <button type="button" @click="tab = '{{ $k }}'" :aria-pressed="tab === '{{ $k }}'"
@@ -138,9 +159,9 @@
                             <input type="checkbox" x-model="onlyPicked" class="size-4 accent-[var(--ak-primary)]"> Solo las elegidas
                         </label>
                     </div>
-                    @foreach (['prueba' => 'Aún no hay fotos de prueba.', 'final' => 'Aún no hay fotos finales.'] as $k => $emptyText)
-                        @php $list = $photos->where('kind', $k); @endphp
-                        <div x-show="tab === '{{ $k }}'" @if ($k === 'final') x-cloak @endif>
+                    @foreach (['prueba' => $purged ? 'Las fotos de prueba ya se borraron del servidor.' : ($external ? 'Esta galería usa el enlace externo: no hace falta subir fotos de prueba.' : 'Aún no hay fotos de prueba.'), 'final' => 'Aún no hay fotos finales.'] as $k => $emptyText)
+                        @php $list = $k === 'prueba' && $purged ? collect() : $photos->where('kind', $k); @endphp
+                        <div x-show="tab === '{{ $k }}'" x-cloak>
                             @if ($list->isEmpty())
                                 <p class="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted">{{ $emptyText }}</p>
                             @else
@@ -208,6 +229,8 @@
                     <x-panel.field label="Indicaciones para el cliente (opcional)" name="instructions">
                         <textarea id="field-instructions" name="instructions" rows="3" maxlength="500" placeholder="Ej.: elige tus favoritas; si quieres alguna en blanco y negro, escríbenos." class="{{ $input }} min-h-20">{{ old('instructions', $g->instructions) }}</textarea>
                     </x-panel.field>
+                    <x-panel.field label="Enlace externo de las fotos de prueba (opcional)" name="externalUrl" type="url" :value="$g->external_url" placeholder="https://drive.google.com/… o Pixieset"
+                        hint="Si lo usas, no subes las pruebas al hosting: el cliente las ve en ese enlace y escribe aquí los números de sus elegidas." />
                     <x-panel.field label="Enlace de entrega completa (opcional)" name="deliveryUrl" type="url" :value="$g->delivery_url" placeholder="https://drive.google.com/…" hint="Drive, WeTransfer… El cliente lo ve cuando la galería está lista." />
                     <button type="submit" class="{{ Ui::panelButton('outline', 'w-full') }}"><x-lucide-save class="size-4" aria-hidden="true" /> Guardar</button>
                 </form>

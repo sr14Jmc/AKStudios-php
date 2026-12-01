@@ -105,6 +105,24 @@ class GalleryController extends Controller
         return redirect()->route('gallery', $token)->with('success', '¡Recibimos tu selección! Te avisaremos por WhatsApp cuando esté lista.');
     }
 
+    /**
+     * Galería con enlace externo: guarda la lista de fotos que escribió el
+     * cliente ("guardar") o la envía como selección definitiva ("enviar").
+     */
+    public function selection(Request $request, string $token): RedirectResponse
+    {
+        $data = $request->validate([
+            'selection' => ['nullable', 'string', 'max:5000'],
+            'action' => ['required', 'in:guardar,enviar'],
+        ], ['selection.max' => 'La lista es demasiado larga']);
+        $submit = $data['action'] === 'enviar';
+        $count = $this->galleries->saveSelectionText($this->open($request, $token), (string) ($data['selection'] ?? ''), $submit);
+
+        return redirect()->route('gallery', $token)->with('success', $submit
+            ? '¡Recibimos tu selección! Te avisaremos por WhatsApp cuando esté lista.'
+            : 'Guardamos tu lista ('.($count === 1 ? '1 foto' : "{$count} fotos").'). Puedes seguir editándola y enviarla cuando termines.');
+    }
+
     /** true si este navegador ya escribió la clave correcta. */
     private function unlocked(Request $request, Gallery $gallery): bool
     {

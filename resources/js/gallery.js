@@ -114,6 +114,50 @@ function clientGallery(config) {
 }
 
 /** Registra el componente en Alpine (antes de Alpine.start()). */
+/**
+ * Lista escrita por el cliente (galería con enlace externo), con la misma
+ * regla que App\Domain\Galleries::parseSelection: comas o espacios separan,
+ * "30-35" o "30 a 35" es un rango, "0012" y "N°12" son "12", lo que no tiene
+ * números se ignora. Solo para contar en vivo: el servidor confirma al enviar.
+ */
+export function parseSelection(text) {
+    const normalized = String(text || '').replace(/(\d)\s*(?:-|–|—|\bal?\b|\bhasta\b)\s*(\d)/giu, '$1-$2');
+    const items = new Set();
+    for (let token of normalized.split(/[\s,;/]+/u)) {
+        token = token.replace(/^[.:'"()[\]{}]+|[.:'"()[\]{}]+$/gu, '');
+        if (!/\d/.test(token)) continue;
+        let m = token.match(/^(?:n[°º.o]?|nro\.?|#)?(\d+)$/iu);
+        if (m) {
+            items.add(String(parseInt(m[1], 10)));
+        } else if ((m = token.match(/^(\d+)-(\d+)$/)) && +m[2] >= +m[1] && +m[2] - +m[1] <= 500) {
+            for (let i = +m[1]; i <= +m[2]; i++) items.add(String(i));
+        } else {
+            items.add(token.slice(0, 80));
+        }
+        if (items.size >= 3000) break;
+    }
+    return [...items];
+}
+
+/** Formulario de la lista escrita: cuenta en vivo y confirma antes de enviar. */
+function writtenSelection(config) {
+    return {
+        text: config.text || '',
+        limit: config.limit,
+        confirming: false,
+        get items() {
+            return parseSelection(this.text);
+        },
+        get count() {
+            return this.items.length;
+        },
+        get over() {
+            return this.limit > 0 && this.count > this.limit;
+        },
+    };
+}
+
 export function registerGallery(Alpine) {
     Alpine.data('clientGallery', clientGallery);
+    Alpine.data('writtenSelection', writtenSelection);
 }

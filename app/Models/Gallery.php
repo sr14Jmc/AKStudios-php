@@ -7,6 +7,7 @@
 
 namespace App\Models;
 
+use App\Domain\Galleries;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -35,7 +36,30 @@ class Gallery extends Model
         return [
             'selection_limit' => 'integer',
             'submitted_at' => 'datetime',
+            'photos_purged_at' => 'datetime',
         ];
+    }
+
+    /** ¿Las fotos de prueba se ven en un enlace externo (y el cliente escribe sus números)? */
+    public function isExternal(): bool
+    {
+        return trim((string) $this->external_url) !== '';
+    }
+
+    /**
+     * Fotos que el cliente escribió (galería con enlace externo).
+     *
+     * @return list<string>
+     */
+    public function writtenSelection(): array
+    {
+        return Galleries::parseSelection($this->selection_text);
+    }
+
+    /** Fecha en que se borrarán (o se borraron) las fotos de prueba del servidor. */
+    public function proofsPurgeDate(): ?\DateTimeInterface
+    {
+        return $this->photos_purged_at ?? $this->submitted_at?->copy()->addDays(Galleries::PROOF_KEEP_DAYS);
     }
 
     /** Reserva de origen (opcional: hay galerías para clientes sin reserva). */

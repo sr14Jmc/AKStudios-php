@@ -16,6 +16,7 @@ use App\Models\Gallery;
 use App\Models\GalleryPhoto;
 use App\Models\ReservationRequest;
 use App\Services\GalleryService;
+use App\Services\PdfService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -86,15 +87,18 @@ class GalleryController extends Controller
             'title' => ['required', 'string', 'min:3', 'max:80'],
             'selectionLimit' => ['required', 'integer', 'min:0', 'max:2000'],
             'instructions' => ['nullable', 'string', 'max:500'],
+            'externalUrl' => ['nullable', 'url:http,https', 'max:500'],
             'deliveryUrl' => ['nullable', 'url', 'max:500'],
         ], [
             'title.*' => 'Escribe un título', 'selectionLimit.*' => 'Un número de 0 a 2000',
             'instructions.max' => 'Máximo 500 caracteres', 'deliveryUrl.*' => 'Pega el enlace completo (https://…)',
+            'externalUrl.*' => 'Pega el enlace completo del álbum (https://…)',
         ]);
         $this->galleries->update($gallery, [
             'title' => trim($data['title']),
             'selectionLimit' => (int) $data['selectionLimit'],
             'instructions' => trim((string) ($data['instructions'] ?? '')),
+            'externalUrl' => trim((string) ($data['externalUrl'] ?? '')),
             'deliveryUrl' => trim((string) ($data['deliveryUrl'] ?? '')),
         ]);
 
@@ -155,7 +159,7 @@ class GalleryController extends Controller
     /** Lista de elegidas en CSV. */
     public function csv(Gallery $gallery): Response
     {
-        $name = 'seleccion-'.(\App\Services\PdfService::fileSafe($gallery->title, 6) ?: 'galeria').'.csv';
+        $name = 'seleccion-'.(PdfService::fileSafe($gallery->title, 6) ?: 'galeria').'.csv';
 
         return response($this->galleries->selectionCsv($gallery), 200, [
             'Content-Type' => 'text/csv; charset=utf-8',

@@ -85,6 +85,52 @@ final class Galleries
         return null;
     }
 
+    /** Días que se guardan las fotos de prueba en el servidor tras recibir la selección. */
+    public const PROOF_KEEP_DAYS = 7;
+
+    /** Rango más largo que se acepta al escribir "30-80". */
+    public const MAX_RANGE = 500;
+
+    /** Máximo de fotos en una lista escrita. */
+    public const MAX_WRITTEN_ITEMS = 3000;
+
+    /**
+     * Lista de fotos que el cliente escribió (galería con enlace externo):
+     * "12, 15, 30-33, IMG_2045" → ["12", "15", "30", "31", "32", "33", "IMG_2045"].
+     * - separa por comas, punto y coma, espacios o saltos de línea;
+     * - "30-33", "30 a 33" o "30 al 33" es un rango;
+     * - "0012", "N°12" y "#12" cuentan como "12"; sin repetidos;
+     * - lo que no tiene ningún número ("y", "foto", "las") se ignora.
+     *
+     * @return list<string>
+     */
+    public static function parseSelection(?string $text): array
+    {
+        $text = (string) preg_replace('/(\d)\s*(?:-|–|—|\bal?\b|\bhasta\b)\s*(\d)/iu', '$1-$2', (string) $text);
+        $tokens = preg_split('/[\s,;\/]+/u', $text, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $items = [];
+        foreach ($tokens as $token) {
+            $token = trim($token, " .:'\"()[]{}");
+            if (! preg_match('/\d/', $token)) {
+                continue;
+            }
+            if (preg_match('/^(?:n[°º.o]?|nro\.?|#)?(\d+)$/iu', $token, $m)) {
+                $items[(string) (int) $m[1]] = true;
+            } elseif (preg_match('/^(\d+)-(\d+)$/', $token, $m) && (int) $m[2] >= (int) $m[1] && (int) $m[2] - (int) $m[1] <= self::MAX_RANGE) {
+                for ($i = (int) $m[1]; $i <= (int) $m[2]; $i++) {
+                    $items[(string) $i] = true;
+                }
+            } else {
+                $items[mb_substr($token, 0, 80)] = true;
+            }
+            if (count($items) >= self::MAX_WRITTEN_ITEMS) {
+                break;
+            }
+        }
+
+        return array_map('strval', array_slice(array_keys($items), 0, self::MAX_WRITTEN_ITEMS));
+    }
+
     /** La clave tiene 6 dígitos. */
     public static function isValidPin(string $pin): bool
     {

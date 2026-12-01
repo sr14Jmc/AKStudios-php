@@ -175,7 +175,7 @@
                                 @endforeach
                             </ol>
                             <p class="mt-3 text-sm text-muted">
-                                {{ $g->counts['prueba'] }} fotos de prueba
+                                {{ $g->isExternal() ? 'Fotos en enlace externo' : $g->counts['prueba'].' fotos de prueba' }}
                                 @if ($g->counts['picked']) · {{ $g->counts['picked'] }} elegidas @endif
                                 @if ($g->status === 'lista' && $g->counts['final']) · {{ $g->counts['final'] }} fotos finales @endif
                             </p>

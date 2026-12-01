@@ -36,6 +36,20 @@ class GalleriesTest extends TestCase
         $this->assertNull(Galleries::selectionError(10, 10));
     }
 
+    public function test_lee_la_lista_que_escribe_el_cliente(): void
+    {
+        $this->assertSame(['3', '8', '12', '30', '31', '32', 'IMG_2045', 'DSC-0045.jpg'],
+            Galleries::parseSelection("3, 8; 12\n30-32 IMG_2045, DSC-0045.jpg"));
+        // Rangos escritos con palabras, ceros a la izquierda, "N°", repetidos y palabras sueltas.
+        $this->assertSame(['10', '11', '12', '20', '21', '7', '5'], Galleries::parseSelection('Las fotos 10 a 12, la 20 al 21, N°7, #0005 y 12 otra vez.'));
+        $this->assertSame(['40', '41'], Galleries::parseSelection('40–41'));
+        $this->assertSame([], Galleries::parseSelection('  ninguna  '));
+        $this->assertSame([], Galleries::parseSelection(null));
+        // Un rango absurdo no explota: queda como texto.
+        $this->assertSame(['1-99999'], Galleries::parseSelection('1-99999'));
+        $this->assertCount(Galleries::MAX_WRITTEN_ITEMS, Galleries::parseSelection(implode(',', range(1, 5000))));
+    }
+
     public function test_la_clave_tiene_6_digitos(): void
     {
         $this->assertTrue(Galleries::isValidPin('042917'));
