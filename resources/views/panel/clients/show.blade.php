@@ -103,13 +103,13 @@
                 <p class="mt-1 text-xs text-muted">Su código personal del programa de beneficios. Quien contrate mencionándolo recibe 5 % de descuento; {{ explode(' ', $client->full_name)[0] }} gana 10 % por recomendación antes de su evento (hasta 2), si su contrato incluye el programa.</p>
                 <h3 class="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-muted">Recomendaciones · {{ $referrals->count() }}</h3>
                 @if ($referrals->isEmpty())
-                    <p class="mt-1 text-sm text-muted">Nadie ha reservado con su código todavía.</p>
+                    <p class="mt-1 text-sm text-muted">Nadie ha cotizado ni reservado con su código todavía.</p>
                 @else
                     <ul class="mt-1 divide-y divide-border text-sm">
                         @foreach ($referrals as $ref)
-                            <li><a href="{{ route('panel.reservations.show', $ref) }}" class="flex items-center justify-between gap-2 py-2 hover:text-primary">
-                                <span class="min-w-0 truncate">{{ $ref->client_name }} <span class="text-xs text-muted">· {{ $ref->code }}</span></span>
-                                <x-panel.status-badge :status="$ref->status" />
+                            <li><a href="{{ $ref['url'] }}" class="flex items-center justify-between gap-2 py-2 hover:text-primary">
+                                <span class="min-w-0 truncate">{{ $ref['name'] }} <span class="text-xs text-muted">· {{ $ref['code'] }}</span></span>
+                                <x-panel.status-badge :status="$ref['status']" />
                             </a></li>
                         @endforeach
                     </ul>

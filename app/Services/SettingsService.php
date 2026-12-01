@@ -96,8 +96,17 @@ class SettingsService
                 $home[$s['id']] = array_merge($known[$s['id']], $s);
             }
         }
+        // Secciones nuevas (que la web guardada aún no conoce): se insertan
+        // después de la que las precede en el orden inicial, no al final.
+        $previous = null;
         foreach ($known as $id => $s) {
-            $home[$id] ??= $s;
+            if (! isset($home[$id])) {
+                $at = $previous !== null ? array_search($previous, array_keys($home), true) : false;
+                $home = $at === false
+                    ? [$id => $s] + $home
+                    : array_slice($home, 0, $at + 1, true) + [$id => $s] + array_slice($home, $at + 1, null, true);
+            }
+            $previous = $id;
         }
 
         $pages = [];

@@ -46,7 +46,7 @@
                     <x-panel.detail-list :items="['Nombre' => $quote->client_name, 'WhatsApp' => $quote->client_phone, 'Correo' => $quote->client_email, ($isPanel ? 'Creada' : 'Recibida') => Ui::dateTime($quote->created_at)]" />
                 </x-panel.card>
                 <x-panel.card title="Evento">
-                    <x-panel.detail-list :items="['Tipo' => $quote->event_type, 'Fecha' => Ui::date($quote->event_date), 'Lugar' => $quote->location, 'Invitados aprox.' => $quote->guests, 'Válida hasta' => $quote->valid_until ? Ui::date($quote->valid_until) : null]" />
+                    <x-panel.detail-list :items="['Tipo' => $quote->event_type, 'Fecha' => Ui::date($quote->event_date), 'Lugar' => $quote->location, 'Invitados aprox.' => $quote->guests, 'Recomendado por' => \App\Models\Client::referrerLabel($quote->referral_code), 'Válida hasta' => $quote->valid_until ? Ui::date($quote->valid_until) : null]" />
                 </x-panel.card>
             </div>
 

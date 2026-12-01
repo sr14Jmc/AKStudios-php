@@ -46,9 +46,7 @@
                     'Vale canjeado' => $r->voucher_code
                         ? $r->voucher_code.(($vd = \App\Models\Voucher::query()->where('code', $r->voucher_code)->value('description')) ? ' · '.$vd : '')
                         : null,
-                    'Recomendado por' => $r->referral_code
-                        ? (($rn = \App\Models\Client::query()->where('client_code', $r->referral_code)->value('full_name')) ? $rn.' · ' : '').$r->referral_code
-                        : null,
+                    'Recomendado por' => \App\Models\Client::referrerLabel($r->referral_code),
                     'Fecha' => Ui::date($r->event_date),
                     'Hora aprox.' => $r->start_time ?? 'Por definir',
                     'Lugar' => $r->location,

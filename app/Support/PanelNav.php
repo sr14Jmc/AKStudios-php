@@ -40,6 +40,7 @@ final class PanelNav
         ['Contenido', false, [
             ['panel.pages', 'Textos de la web', 'type'],
             ['panel.portfolio', 'Portafolio', 'layout-grid'],
+            ['panel.news', 'Actualidad', 'newspaper'],
             ['panel.testimonials', 'Testimonios', 'message-square-quote'],
             ['panel.media', 'Fotos', 'images'],
             ['panel.site', 'Datos y redes', 'contact'],

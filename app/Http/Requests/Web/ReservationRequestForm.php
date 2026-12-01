@@ -24,8 +24,6 @@ class ReservationRequestForm extends PublicFormRequest
             'packageId' => ['nullable', 'string', 'max:64'],
             // Canje de vale: el código es obligatorio solo si eligió "Canjear vale".
             'voucherCode' => ['nullable', 'required_if:packageId,'.Vouchers::PACKAGE_ID, 'string', 'regex:'.Vouchers::PATTERN],
-            // Código Cliente AK de quien lo recomendó (opcional, programa de beneficios).
-            'referralCode' => ['nullable', 'string', 'regex:/^\s*[Aa][Kk]-\d{4}-\d{3,}\s*$/'],
             'eventDate' => ['required', $this->calendarDate()],
             'startTime' => ['nullable', 'string', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'],
             'acceptsTerms' => ['accepted'],
@@ -38,7 +36,6 @@ class ReservationRequestForm extends PublicFormRequest
         return [
             'serviceId.required' => 'Elige un servicio',
             'voucherCode.*' => 'Escribe el código de tu vale (letras y números)',
-            'referralCode.*' => 'El código Cliente AK tiene la forma AK-2026-001',
             'eventDate.required' => 'Elige un día disponible en el calendario',
             'startTime.regex' => 'Elige una hora',
             'acceptsTerms.accepted' => 'Debes aceptar las condiciones para enviar',

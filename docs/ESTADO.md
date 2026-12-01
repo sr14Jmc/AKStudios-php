@@ -2,6 +2,47 @@
 
 Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
 
+## Sesión 4 — 1 dic 2026
+
+### Hecho — Actualidad AK (SPEC cap. 23) y recomendación en cotizar
+
+- **Cotizar** también pide «¿Te recomendó un Cliente AK?» (misma regla que
+  reservar: el código debe existir y no ser el propio). La cotización lo
+  muestra, la reserva que sale de ella lo hereda y la ficha de quien
+  recomendó lista cotizaciones y reservas sin contarlas dos veces.
+- **Actualidad AK** (`/actualidad`), blog con toques de red social:
+  - Panel → Contenido → Actualidad: título, categoría (9 del SPEC),
+    entradilla, texto con formato (editor Trix: negrita, cursiva, enlaces,
+    subtítulos, citas, listas), portada de la biblioteca, video de YouTube
+    (sin cookies) o Vimeo, galería de fotos (como el portafolio), botón
+    «Reservar» con servicio, destacada, comentarios sí/no, autor y datos
+    para Google con vista previa. Borrador, publicar ahora o **programar**
+    (sale sola). Vista previa con el diseño real. Contadores de lecturas,
+    Me gusta y comentarios.
+  - El texto se limpia al guardarse (HTMLPurifier, lista cerrada de
+    etiquetas): no se puede colar código.
+  - Web: listado con destacada, categorías, buscador y páginas; artículo
+    con portada, autor, fecha, tiempo de lectura, letra capital, galería
+    con visor, **Me gusta** anónimo (cookie al azar; en la base solo su
+    huella), compartir (WhatsApp, Facebook, copiar, menú del celular),
+    invitación a reservar, «Sigue leyendo» y datos para Google (BlogPosting).
+  - **Comentarios** con nombre: entran «Por revisar» y solo se ven cuando el
+    estudio los publica (Panel → Actualidad → Comentarios; contador en el
+    menú). Antispam: campo trampa, máximo 2 enlaces, 3 envíos cada 10 min.
+    Se guarda una huella de la IP, nunca la IP.
+  - Bloque «Actualidad» en el inicio (3 últimas; se oculta si no hay),
+    enlace en el menú y en el pie, `/actualidad/feed` (RSS), `/sitemap.xml`
+    y `robots.txt` con la dirección real. `/blog/…` del WordPress redirige.
+  - En el WordPress no había artículos reales que migrar (solo «Entrada de
+    prueba 1»).
+- 142 pruebas.
+
+### Siguiente paso
+
+- Escribir las primeras publicaciones de Actualidad.
+- (Opcional) «Guardar para después» en Actualidad; usar jhamilmc.com como
+  dirección principal más adelante.
+
 ## Sesión 3 — 30 nov 2026
 
 ### Hecho — Etapa 5 completa (Contenido y galerías)

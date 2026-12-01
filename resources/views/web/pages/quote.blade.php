@@ -153,6 +153,11 @@
                             :aria-invalid="!!errors.notes" aria-describedby="field-notes-error"></textarea>
                         <p id="field-notes-error" x-cloak x-show="errors.notes" x-text="errors.notes" class="mt-1.5 text-sm text-danger"></p>
                     </div>
+                    <x-web.field label="¿Te recomendó un Cliente AK? (opcional)" name="referralCode" class="sm:col-span-2"
+                        hint="Escribe su código Cliente AK. Lo tendremos en cuenta para los beneficios del programa.">
+                        <input id="field-referralCode" name="referralCode" maxlength="20" autocapitalize="characters" autocomplete="off" placeholder="AK-2026-001"
+                            class="{{ $input }} font-mono uppercase sm:max-w-xs" :aria-invalid="!!errors.referralCode" aria-describedby="field-referralCode-error">
+                    </x-web.field>
                     {{-- Campo trampa antispam: oculto para personas (cap. 12.4). --}}
                     <input type="text" name="website" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
                 </fieldset>

@@ -75,7 +75,7 @@ function optionalNumber(value) {
  * Envía JSON al servidor y traduce la respuesta a un resultado para la
  * pantalla: saved | found | invalid (con mensaje y campos) | offline.
  */
-async function send(url, data) {
+export async function send(url, data) {
     let response;
     try {
         response = await fetch(url, {
@@ -176,6 +176,7 @@ function quoteBuilder(config) {
                 fullName: get('fullName'),
                 phone: get('phone'),
                 email: get('email') || null,
+                referralCode: get('referralCode').toUpperCase() || null,
                 website: String(f.get('website') ?? ''),
                 idempotencyKey: this.key,
             };
@@ -186,6 +187,7 @@ function quoteBuilder(config) {
             if (data.fullName.length < 3) errors.fullName = 'Escribe tu nombre completo';
             if (!/^\+?[0-9\s-]{7,20}$/.test(data.phone)) errors.phone = 'Escribe un número de WhatsApp válido';
             if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) errors.email = 'Correo no válido';
+            if (data.referralCode && !/^AK-\d{4}-\d{3,}$/.test(data.referralCode)) errors.referralCode = 'El código Cliente AK tiene la forma AK-2026-001';
             this.errors = errors;
             if (Object.keys(errors).length) return;
 
@@ -216,6 +218,7 @@ function quoteBuilder(config) {
                 `WhatsApp: ${d.phone}`,
                 d.email ? `Correo: ${d.email}` : null,
                 d.notes ? `Notas: ${d.notes}` : null,
+                d.referralCode ? `Me recomendó: ${d.referralCode}` : null,
             ];
             return whatsappLink(config.whatsapp, lines.filter((l) => l !== null).join('\n'));
         },

@@ -42,6 +42,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('web-requests', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
         RateLimiter::for('booking-lookup', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
         RateLimiter::for('availability', fn (Request $r) => Limit::perMinute(60)->by($r->ip()));
+        // Actualidad: Me gusta (se puede dar y quitar varias veces) y pocos comentarios seguidos.
+        RateLimiter::for('news-likes', fn (Request $r) => Limit::perMinute(30)->by($r->ip()));
+        RateLimiter::for('news-comments', fn (Request $r) => Limit::perMinutes(10, 3)->by($r->ip()));
         // Corazones de la galería: un cliente puede marcar muchas fotos seguidas.
         RateLimiter::for('gallery-picks', fn (Request $r) => Limit::perMinute(240)->by($r->ip()));
         // Ingreso al panel: 5 intentos por minuto por correo y equipo.

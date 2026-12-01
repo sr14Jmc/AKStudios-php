@@ -12,7 +12,13 @@ namespace App\Services;
 use App\Domain\CalendarDate;
 use App\Domain\Clients;
 use App\Domain\Contracts;
+use App\Domain\Payments;
+use App\Exceptions\RequestRejected;
 use App\Models\Client;
+use App\Models\PaymentMovement;
+use App\Models\QuoteRequest;
+use App\Models\ReservationRequest;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class ClientService
@@ -77,6 +83,30 @@ class ClientService
         return $code === '' ? null : Client::query()->where('client_code', $code)->first();
     }
 
+    /**
+     * Código Cliente AK de quien recomendó (formularios de cotizar y
+     * reservar): debe existir y no ser el del propio cliente (mismo
+     * WhatsApp). Devuelve el código normalizado, o null si vino vacío.
+     *
+     * @throws RequestRejected 422 con el mensaje en el campo referralCode
+     */
+    public function referrerCode(?string $code, string $phone): ?string
+    {
+        $code = strtoupper(trim((string) $code));
+        if ($code === '') {
+            return null;
+        }
+        $referrer = $this->findByCode($code);
+        if (! $referrer) {
+            throw new RequestRejected('VALIDATION_ERROR', 422, 'Revisa los datos marcados.', ['referralCode' => 'No encontramos ese código Cliente AK. Revísalo con quien te recomendó.']);
+        }
+        if (Clients::phoneKey((string) $referrer->phone) === Clients::phoneKey($phone)) {
+            throw new RequestRejected('VALIDATION_ERROR', 422, 'Revisa los datos marcados.', ['referralCode' => 'Ese es tu propio código: compártelo con quien quieras recomendar.']);
+        }
+
+        return $code;
+    }
+
     /** Máximo de fichas que muestra el directorio. */
     private const LIST_LIMIT = 300;
 
@@ -84,9 +114,9 @@ class ClientService
      * Directorio con búsqueda opcional, ordenado por actividad más reciente.
      * Cada ficha lleva sus estadísticas (ver withStats).
      *
-     * @return \Illuminate\Support\Collection<int, Client>
+     * @return Collection<int, Client>
      */
-    public function directory(?string $query = null): \Illuminate\Support\Collection
+    public function directory(?string $query = null): Collection
     {
         $found = trim((string) $query) !== '' ? $this->search($query) : Client::query()->get();
         $this->withStats($found);
@@ -112,10 +142,10 @@ class ClientService
         $this->withStats(collect([$client])->merge($twins));
 
         $active = $reservations->where('status', '!=', 'cancelada');
-        $movements = \App\Models\PaymentMovement::query()->whereIn('reservation_id', $active->pluck('id'))->get()->groupBy('reservation_id');
+        $movements = PaymentMovement::query()->whereIn('reservation_id', $active->pluck('id'))->get()->groupBy('reservation_id');
         $contracted = $paid = $balance = 0;
         foreach ($active as $r) {
-            $s = \App\Domain\Payments::summarize($r->pricing['totalCents'] ?? null, $r->pricing['depositCents'] ?? null,
+            $s = Payments::summarize($r->pricing['totalCents'] ?? null, $r->pricing['depositCents'] ?? null,
                 ($movements[$r->id] ?? collect())->map(fn ($m) => ['kind' => $m->kind, 'amountCents' => $m->amount_cents, 'voided' => $m->voided_at !== null]));
             $contracted += $r->pricing['totalCents'] ?? 0;
             $paid += $s['netCents'];
@@ -164,17 +194,17 @@ class ClientService
      * última actividad (fecha de evento más reciente) y segmento, con dos
      * consultas agrupadas (no una por cliente). Compatible con MySQL 5.7.
      *
-     * @param  \Illuminate\Support\Collection<int, Client>  $clients
+     * @param  Collection<int, Client>  $clients
      */
-    public function withStats(\Illuminate\Support\Collection $clients): void
+    public function withStats(Collection $clients): void
     {
         $ids = $clients->pluck('id')->all();
-        $quotes = \App\Models\QuoteRequest::query()->whereIn('client_id', $ids)
+        $quotes = QuoteRequest::query()->whereIn('client_id', $ids)
             ->selectRaw('client_id, COUNT(*) AS n, MAX(event_date) AS last')->groupBy('client_id')->get()->keyBy('client_id');
-        $reservations = \App\Models\ReservationRequest::query()->whereIn('client_id', $ids)
+        $reservations = ReservationRequest::query()->whereIn('client_id', $ids)
             ->selectRaw("client_id, SUM(CASE WHEN status <> 'cancelada' THEN 1 ELSE 0 END) AS n, MAX(event_date) AS last")
             ->groupBy('client_id')->get()->keyBy('client_id');
-        $today = \App\Domain\CalendarDate::today(now());
+        $today = CalendarDate::today(now());
 
         foreach ($clients as $c) {
             $q = $quotes[$c->id] ?? null;
@@ -195,9 +225,9 @@ class ClientService
      * correo. El directorio de un estudio es pequeño: se filtra en PHP con
      * la misma regla de la versión React (Domain\Clients::matchesSearch).
      *
-     * @return \Illuminate\Support\Collection<int, Client>
+     * @return Collection<int, Client>
      */
-    public function search(string $query, ?int $limit = null): \Illuminate\Support\Collection
+    public function search(string $query, ?int $limit = null): Collection
     {
         $found = Client::query()->orderBy('full_name')->get()
             ->filter(fn (Client $c) => Clients::matchesSearch([$c->full_name, $c->phone, $c->document_id, $c->email, $c->client_code], $query))

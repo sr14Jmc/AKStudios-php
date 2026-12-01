@@ -10,10 +10,13 @@
     // El contador del menú no debe tumbar el panel si algo falla al calcularlo.
     try {
         $reminderCount = app(\App\Services\ReminderService::class)->count();
+        $commentCount = app(\App\Services\NewsService::class)->pendingCount();
     } catch (\Throwable) {
-        $reminderCount = 0;
+        $reminderCount = $reminderCount ?? 0;
+        $commentCount = 0;
     }
-    $nav = \App\Support\PanelNav::for($user, ['panel.reminders' => $reminderCount]);
+    // Actualidad muestra cuántos comentarios esperan revisión.
+    $nav = \App\Support\PanelNav::for($user, ['panel.reminders' => $reminderCount, 'panel.news' => $commentCount]);
     $logo = asset('images/brand/logo-horizontal-blanco-480.webp');
 @endphp
 <!DOCTYPE html>
@@ -27,6 +30,7 @@
     <title>{{ isset($title) ? $title.' · ' : '' }}Panel AK Studios</title>
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @stack('head')
 </head>
 <body class="min-h-dvh" x-data="{ menu: false }" @keydown.escape.window="menu = false">
     @php

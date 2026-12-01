@@ -55,6 +55,14 @@
       "seo": "AK: April Kamethsa y Aperture Kapture. Dos significados, una sola visión.",
       "closingTitle": "¿Hacemos eterna tu historia?",
       "closingText": "Escríbenos y conversemos sobre tu sesión o evento."
+    },
+    "actualidad": {
+      "eyebrow": "Actualidad AK",
+      "title": "Historias, consejos y detrás de cámaras",
+      "description": "Lo que vivimos en cada sesión, ideas para preparar la tuya y novedades del estudio.",
+      "seo": "Historias, consejos de fotografía y novedades de AK JhamilMc Studios en Cajamarca.",
+      "closingTitle": "",
+      "closingText": ""
     }
   },
   "hero": {
@@ -133,6 +141,13 @@
       "enabled": true,
       "eyebrow": "Experiencias",
       "title": "Lo que dicen nuestros clientes",
+      "description": ""
+    },
+    {
+      "id": "news",
+      "enabled": true,
+      "eyebrow": "Actualidad AK",
+      "title": "Lo último del estudio",
       "description": ""
     },
     {

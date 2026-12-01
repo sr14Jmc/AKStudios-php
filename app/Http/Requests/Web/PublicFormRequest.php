@@ -25,6 +25,9 @@ abstract class PublicFormRequest extends FormRequest
     /** WhatsApp: dígitos, espacios o guiones, con "+" opcional (7 a 20). */
     public const PHONE_PATTERN = '/^\+?[0-9\s-]{7,20}$/';
 
+    /** Código Cliente AK de quien recomendó: AK-2026-001 (opcional). */
+    public const REFERRAL_PATTERN = '/^\s*[Aa][Kk]-\d{4}-\d{3,}\s*$/';
+
     /** Formularios abiertos a cualquier visitante. */
     public function authorize(): bool
     {
@@ -48,6 +51,8 @@ abstract class PublicFormRequest extends FormRequest
             // Campo trampa: oculto para personas; si viene lleno, es un robot.
             'website' => ['nullable', 'max:0'],
             'idempotencyKey' => ['nullable', 'uuid'],
+            // Código Cliente AK de quien lo recomendó (programa de beneficios).
+            'referralCode' => ['nullable', 'string', 'regex:'.self::REFERRAL_PATTERN],
         ];
     }
 
@@ -79,6 +84,7 @@ abstract class PublicFormRequest extends FormRequest
             'notes.max' => 'Máximo 1000 caracteres',
             'website.max' => 'Revisa los datos',
             'idempotencyKey.uuid' => 'Recarga la página e inténtalo de nuevo',
+            'referralCode.*' => 'El código Cliente AK tiene la forma AK-2026-001',
             'eventDate.required' => 'Elige una fecha válida',
             'string' => 'Revisa este dato',
         ];

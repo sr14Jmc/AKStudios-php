@@ -33,7 +33,7 @@ class SettingsTest extends TestCase
     {
         $pages = app(SettingsService::class)->pages();
         $this->assertSame('Tu historia merece sentirse para siempre', $pages['hero']['title']);
-        $this->assertCount(11, $pages['home']);
+        $this->assertCount(12, $pages['home']);
         $this->assertCount(6, $pages['faqs']);
         $this->assertSame('Detrás del lente', $pages['pages']['historia']['title']);
     }
@@ -45,8 +45,11 @@ class SettingsTest extends TestCase
         $pages = $settings->pages();
         $this->assertSame('Otro título', $pages['hero']['title']);
         $this->assertSame('para siempre', $pages['hero']['highlight']);
-        $this->assertSame(['faq', false, 'Dudas'], [$pages['home'][0]['id'], $pages['home'][0]['enabled'], $pages['home'][0]['title']]);
-        $this->assertCount(11, $pages['home']);
+        // Lo guardado se respeta; las secciones que faltan entran en su lugar del orden inicial.
+        $faq = collect($pages['home'])->firstWhere('id', 'faq');
+        $this->assertSame([false, 'Dudas'], [$faq['enabled'], $faq['title']]);
+        $this->assertSame(['hero', 'cta'], [$pages['home'][0]['id'], end($pages['home'])['id']]);
+        $this->assertCount(12, $pages['home']);
         $this->assertNotContains('vieja', array_column($pages['home'], 'id'));
         $this->assertSame('Detrás del lente', $pages['pages']['historia']['title']);
     }

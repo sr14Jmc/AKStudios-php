@@ -10,6 +10,7 @@
 namespace Tests\Feature;
 
 use App\Models\Client;
+use App\Models\QuoteRequest;
 use App\Models\RequestEvent;
 use App\Models\ReservationRequest;
 use App\Models\User;
@@ -88,5 +89,38 @@ class ClientCodeTest extends TestCase
         $this->actingAs(User::factory()->create());
         $this->get("/panel/reservas/{$ana->id}")->assertSee('Recomendado por')->assertSee('Rosa Huamán · AK-2026-001');
         $this->get("/panel/clientes/{$rosa->client_id}")->assertSee('Recomendaciones · 1')->assertSee('Ana Torres');
+    }
+
+    public function test_cotizar_con_codigo_de_quien_recomienda_y_pasa_a_la_reserva(): void
+    {
+        $rosa = ReservationRequest::query()->where('code', $this->book('Rosa Huamán', '953 119 385', '2026-12-12')->json('code'))->sole();
+        $this->actingAs(User::factory()->create());
+        $this->post("/panel/clientes/{$rosa->client_id}/codigo");
+        auth()->logout();
+
+        $quote = fn (string $phone, array $extra = []) => $this->postJson('/cotizar', $extra + [
+            'packageId' => 'personalizado', 'categoryId' => 'bodas', 'eventDate' => '2027-03-01', 'eventType' => 'Boda',
+            'fullName' => 'Mario Quispe', 'phone' => $phone,
+        ]);
+        $quote('977 000 111', ['referralCode' => 'AK-2026-777'])->assertStatus(422)
+            ->assertJsonPath('fields.referralCode', 'No encontramos ese código Cliente AK. Revísalo con quien te recomendó.');
+        $quote('977 000 111', ['referralCode' => 'AK-26'])->assertStatus(422)
+            ->assertJsonPath('fields.referralCode', 'El código Cliente AK tiene la forma AK-2026-001');
+        $quote('953119385', ['referralCode' => 'AK-2026-001'])->assertStatus(422)
+            ->assertJsonPath('fields.referralCode', 'Ese es tu propio código: compártelo con quien quieras recomendar.');
+        $code = $quote('977 000 111', ['referralCode' => 'ak-2026-001'])->assertCreated()->json('code');
+        $q = QuoteRequest::query()->where('code', $code)->sole();
+        $this->assertSame('AK-2026-001', $q->referral_code);
+        $this->assertTrue(RequestEvent::query()->where('note', 'Solicitud web · recomendado por AK-2026-001')->exists());
+
+        $this->actingAs(User::factory()->create());
+        $this->get("/panel/cotizaciones/{$q->id}")->assertSee('Recomendado por')->assertSee('Rosa Huamán · AK-2026-001');
+        $this->get("/panel/clientes/{$rosa->client_id}")->assertSee('Recomendaciones · 1')->assertSee('Mario Quispe')->assertSee($code);
+
+        // Al convertirla, la reserva hereda el código y no se cuenta dos veces.
+        $this->post("/panel/cotizaciones/{$q->id}/reserva", ['basePrice' => '3000'])->assertSessionHasNoErrors();
+        $res = ReservationRequest::query()->where('quote_id', $q->id)->sole();
+        $this->assertSame('AK-2026-001', $res->referral_code);
+        $this->get("/panel/clientes/{$rosa->client_id}")->assertSee('Recomendaciones · 1')->assertSee($res->code)->assertDontSee($code);
     }
 }

@@ -10,6 +10,7 @@
     $nav = [
         ['/servicios', 'Servicios'],
         ['/portafolio', 'Portafolio'],
+        ['/actualidad', 'Actualidad'],
         ['/nuestra-historia', 'Nuestra historia'],
         ['/paquetes', 'Paquetes'],
         ['/contacto', 'Contacto'],
@@ -41,6 +42,7 @@
     <link rel="icon" href="{{ asset('icon.png') }}" type="image/png">
     <link rel="apple-touch-icon" href="{{ asset('apple-icon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @stack('head')
 </head>
 <body class="min-h-dvh">
     <a href="#contenido" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-on-primary">Saltar al contenido</a>
@@ -51,11 +53,12 @@
         class="fixed inset-x-0 top-0 z-50 transition-all duration-300">
         <div class="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
             <a href="/" aria-label="Inicio — AK JhamilMc Studios">
-                <img src="{{ asset('images/brand/logo-horizontal-blanco-480.webp') }}" alt="AK JhamilMc Studios — Fotografía que cuenta historias" width="480" height="129" class="h-11 w-auto sm:h-13 lg:h-14">
+                <img src="{{ asset('images/brand/logo-horizontal-blanco-480.webp') }}" alt="AK JhamilMc Studios — Fotografía que cuenta historias" width="480" height="129" class="h-11 w-auto sm:h-13 lg:h-12 xl:h-14">
             </a>
-            <nav aria-label="Principal" class="hidden items-center gap-8 lg:flex">
+            {{-- Entre 1024 y 1279 px el menú es más compacto ("Historia") para que todo entre en una línea. --}}
+            <nav aria-label="Principal" class="hidden items-center gap-5 lg:flex xl:gap-8">
                 @foreach ($nav as [$href, $label])
-                    <a href="{{ $href }}" class="text-sm transition-colors hover:text-primary {{ request()->is(ltrim($href, '/').'*') ? 'text-primary' : 'text-text/80' }}">{{ $label }}</a>
+                    <a href="{{ $href }}" class="whitespace-nowrap text-sm transition-colors hover:text-primary {{ request()->is(ltrim($href, '/').'*') ? 'text-primary' : 'text-text/80' }}">@if ($label === 'Nuestra historia')<span class="xl:hidden">Historia</span><span class="hidden xl:inline">{{ $label }}</span>@else{{ $label }}@endif</a>
                 @endforeach
                 <div class="flex items-center gap-2">
                     <x-web.button href="/cotizar" variant="outline">Cotizar</x-web.button>

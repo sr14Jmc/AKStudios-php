@@ -11,6 +11,7 @@ namespace App\Http\Controllers\Panel;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Panel\ClientForm;
 use App\Models\Client;
+use App\Models\QuoteRequest;
 use App\Models\ReservationRequest;
 use App\Services\ClientService;
 use Illuminate\Http\JsonResponse;
@@ -44,12 +45,21 @@ class ClientController extends Controller
         return redirect()->route('panel.clients.show', $client)->with('success', 'Ficha guardada.');
     }
 
-    /** Ficha 360° (con su código Cliente AK y las reservas que lo recomendaron). */
+    /**
+     * Ficha 360° con su código Cliente AK y quiénes llegaron recomendados por
+     * él: reservas, y cotizaciones que todavía no se volvieron reserva (al
+     * convertirse, la reserva hereda el código y ya no se repite).
+     */
     public function show(Client $client): View
     {
-        $referrals = $client->client_code
-            ? ReservationRequest::query()->where('referral_code', $client->client_code)->orderByDesc('created_at')->get()
-            : collect();
+        $referrals = collect();
+        if ($code = $client->client_code) {
+            $reservations = ReservationRequest::query()->where('referral_code', $code)->get()
+                ->map(fn ($r) => ['name' => $r->client_name, 'code' => $r->code, 'status' => $r->status, 'url' => route('panel.reservations.show', $r), 'at' => $r->created_at]);
+            $quotes = QuoteRequest::query()->where('referral_code', $code)->whereDoesntHave('reservation')->get()
+                ->map(fn ($q) => ['name' => $q->client_name, 'code' => $q->code, 'status' => $q->status, 'url' => route('panel.quotes.show', $q), 'at' => $q->created_at]);
+            $referrals = $reservations->concat($quotes)->sortByDesc('at')->values();
+        }
 
         return view('panel.clients.show', $this->clients->detail($client) + ['referrals' => $referrals]);
     }

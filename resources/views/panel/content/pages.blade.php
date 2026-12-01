@@ -23,13 +23,14 @@
             'packages' => ['Paquetes', 'Los paquetes destacados.', 'full'],
             'process' => ['Cómo trabajamos', 'Los pasos (más abajo).', 'full'],
             'testimonials' => ['Testimonios', 'Solo aparece si hay alguno visible.', 'full'],
+            'news' => ['Actualidad', 'Las 3 últimas publicaciones. Solo aparece si hay alguna.', 'full'],
             'faq' => ['Preguntas frecuentes', 'Las preguntas (más abajo).', 'full'],
             'cta' => ['Cierre', 'Invitación final con botón para reservar.', 'cta'],
         ];
         $webPages = [
             ['servicios', 'Servicios', '/servicios', true], ['portafolio', 'Portafolio', '/portafolio', false],
             ['historia', 'Nuestra historia', '/nuestra-historia', true], ['paquetes', 'Paquetes', '/paquetes', false],
-            ['cotizar', 'Cotizar', '/cotizar', false], ['reservar', 'Reservar', '/reservar-sesion', false], ['contacto', 'Contacto', '/contacto', false],
+            ['cotizar', 'Cotizar', '/cotizar', false], ['reservar', 'Reservar', '/reservar-sesion', false], ['contacto', 'Contacto', '/contacto', false], ['actualidad', 'Actualidad', '/actualidad', false],
         ];
         $small = 'px-2 py-1.5';
     @endphp

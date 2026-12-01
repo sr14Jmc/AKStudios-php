@@ -10,24 +10,27 @@ use App\Http\Controllers\Panel\AccountController;
 use App\Http\Controllers\Panel\AuthController;
 use App\Http\Controllers\Panel\CalendarController;
 use App\Http\Controllers\Panel\CatalogController;
-use App\Http\Controllers\Panel\ContentController;
-use App\Http\Controllers\Panel\GalleryController;
-use App\Http\Controllers\Panel\MediaController;
-use App\Http\Controllers\Web\ClientPortalController;
-use App\Http\Controllers\Web\GalleryController as ClientGalleryController;
 use App\Http\Controllers\Panel\ClientController;
+use App\Http\Controllers\Panel\ContentController;
 use App\Http\Controllers\Panel\ContractController;
 use App\Http\Controllers\Panel\DashboardController;
 use App\Http\Controllers\Panel\DocumentController;
+use App\Http\Controllers\Panel\GalleryController;
+use App\Http\Controllers\Panel\MediaController;
+use App\Http\Controllers\Panel\NewsController;
 use App\Http\Controllers\Panel\QuoteController;
 use App\Http\Controllers\Panel\ReminderController;
 use App\Http\Controllers\Panel\ReportController;
 use App\Http\Controllers\Panel\ReservationController;
 use App\Http\Controllers\Panel\TeamController;
 use App\Http\Controllers\Panel\VoucherController;
+use App\Http\Controllers\Web\ClientPortalController;
+use App\Http\Controllers\Web\GalleryController as ClientGalleryController;
+use App\Http\Controllers\Web\NewsController as WebNewsController;
 use App\Http\Controllers\Web\PageController;
 use App\Http\Controllers\Web\PortfolioController;
 use App\Http\Controllers\Web\RequestController;
+use App\Http\Controllers\Web\SitemapController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PageController::class, 'home'])->name('home');
@@ -39,6 +42,20 @@ Route::get('/galerias/{slug?}', [PortfolioController::class, 'legacy'])->where('
 Route::get('/nuestra-historia', [PageController::class, 'inner'])->defaults('page', 'historia')->name('story');
 Route::get('/paquetes', [PageController::class, 'inner'])->defaults('page', 'paquetes')->name('packages');
 Route::get('/contacto', [PageController::class, 'inner'])->defaults('page', 'contacto')->name('contact');
+
+// Actualidad AK: publicaciones, Me gusta (lector anónimo) y comentarios revisados por el estudio.
+Route::get('/actualidad', [WebNewsController::class, 'index'])->name('news');
+Route::get('/actualidad/feed', [WebNewsController::class, 'feed'])->name('news.feed');
+Route::get('/actualidad/{slug}', [WebNewsController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('news.show');
+Route::post('/actualidad/{slug}/me-gusta', [WebNewsController::class, 'like'])->where('slug', '[a-z0-9-]+')->middleware('throttle:news-likes')->name('news.like');
+Route::post('/actualidad/{slug}/comentarios', [WebNewsController::class, 'comment'])->where('slug', '[a-z0-9-]+')->middleware('throttle:news-comments')->name('news.comment');
+// El blog del WordPress (/blog/…) ahora es Actualidad.
+Route::get('/blog/{any?}', [WebNewsController::class, 'legacy'])->where('any', '.*');
+
+// Buscadores: mapa del sitio y robots.txt (con la dirección real de la web).
+Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
+Route::get('/robots.txt', fn () => response("User-agent: *\nDisallow: /panel/\nDisallow: /galeria/\nDisallow: /mi-espacio-ak/\n\nSitemap: ".route('sitemap')."\n")
+    ->header('Content-Type', 'text/plain; charset=UTF-8'));
 
 // Formularios: los envíos tienen límite de intentos por visitante (antispam).
 Route::get('/cotizar', [RequestController::class, 'quote'])->name('quote');
@@ -162,6 +179,20 @@ Route::prefix('panel')->name('panel.')->group(function () {
         Route::post('/portafolio/{item}/fotos', [ContentController::class, 'uploadPortfolioPhoto'])->name('portfolio.photos.store');
         Route::put('/portafolio/{item}/fotos/{photo}/mover', [ContentController::class, 'movePortfolioPhoto'])->name('portfolio.photos.move');
         Route::delete('/portafolio/{item}/fotos/{photo}', [ContentController::class, 'deletePortfolioPhoto'])->name('portfolio.photos.destroy');
+        // Actualidad AK (las rutas fijas van antes de /{post}).
+        Route::get('/actualidad', [NewsController::class, 'index'])->name('news');
+        Route::get('/actualidad/nueva', [NewsController::class, 'form'])->name('news.create');
+        Route::post('/actualidad', [NewsController::class, 'save'])->name('news.store');
+        Route::get('/actualidad/comentarios', [NewsController::class, 'comments'])->name('news.comments');
+        Route::put('/actualidad/comentarios/{comment}', [NewsController::class, 'moderate'])->name('news.comments.update');
+        Route::delete('/actualidad/comentarios/{comment}', [NewsController::class, 'destroyComment'])->name('news.comments.destroy');
+        Route::get('/actualidad/{post}', [NewsController::class, 'form'])->name('news.edit');
+        Route::put('/actualidad/{post}', [NewsController::class, 'save'])->name('news.update');
+        Route::delete('/actualidad/{post}', [NewsController::class, 'destroy'])->name('news.destroy');
+        Route::get('/actualidad/{post}/vista-previa', [NewsController::class, 'preview'])->name('news.preview');
+        Route::post('/actualidad/{post}/fotos', [NewsController::class, 'uploadPhoto'])->name('news.photos.store');
+        Route::put('/actualidad/{post}/fotos/{photo}/mover', [NewsController::class, 'movePhoto'])->name('news.photos.move');
+        Route::delete('/actualidad/{post}/fotos/{photo}', [NewsController::class, 'deletePhoto'])->name('news.photos.destroy');
         Route::get('/textos', [ContentController::class, 'pages'])->name('pages');
         Route::put('/textos', [ContentController::class, 'savePages'])->name('pages.save');
         Route::get('/datos', [ContentController::class, 'site'])->name('site');

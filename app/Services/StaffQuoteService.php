@@ -257,6 +257,7 @@ class StaffQuoteService
                     'client_phone' => $quote->client_phone,
                     'client_email' => $quote->client_email,
                     'client_id' => $clientId,
+                    'referral_code' => $quote->referral_code,
                     'quote_id' => $quote->id,
                     'pricing' => $pricing,
                 ]);

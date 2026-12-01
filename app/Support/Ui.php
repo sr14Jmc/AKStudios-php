@@ -62,7 +62,19 @@ final class Ui
         return $withTime ? $text.', '.$d->format('H:i') : $text;
     }
 
-    private const BUTTON_BASE ='inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-50';
+    /** Fecha larga en Lima para artículos: "28 de julio de 2026". */
+    public static function longDate(?\DateTimeInterface $moment): string
+    {
+        if (! $moment) {
+            return '';
+        }
+        $months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        $d = \DateTimeImmutable::createFromInterface($moment)->setTimezone(new \DateTimeZone('America/Lima'));
+
+        return (int) $d->format('j').' de '.$months[(int) $d->format('n') - 1].' de '.$d->format('Y');
+    }
+
+    private const BUTTON_BASE = 'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-50';
 
     private const BUTTON_VARIANTS = [
         // Dorado con texto negro: contraste AA garantizado.

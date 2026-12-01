@@ -41,4 +41,15 @@ class Client extends Model
     {
         return $this->hasMany(ReservationRequest::class, 'client_id');
     }
+
+    /** "Rosa Huamán · AK-2026-001" de quien recomendó (o solo el código si ya no existe la ficha). */
+    public static function referrerLabel(?string $code): ?string
+    {
+        if (! $code) {
+            return null;
+        }
+        $name = self::query()->where('client_code', $code)->value('full_name');
+
+        return ($name ? $name.' · ' : '').$code;
+    }
 }

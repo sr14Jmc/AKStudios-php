@@ -59,9 +59,14 @@ panel), optimiza y la vuelve a abrir. No toca `.env`, `storage/`,
    `G:\001_Fotos\000_Exportadas General` (las mismas que eligió la versión React).
 
 `public/.htaccess` del servidor = bloque de PHP 8.4 que escribe cPanel + reglas
-de Laravel + caché de un año para `build/assets` y `uploads/media`. El
-`noindex` de la etapa de prueba se quitó el 30 nov 2026 (respaldo en
+de Laravel + caché de un año para `build/assets`, `uploads/media`,
+`uploads/portfolio` y `uploads/actualidad`. El `noindex` de la etapa de
+prueba se quitó el 30 nov 2026 (respaldo en
 `~/respaldos/akstudios-htaccess-2026-11-30`).
+
+`robots.txt` y `sitemap.xml` los genera Laravel (con la dirección real de la
+web): no debe existir un `public/robots.txt` en el servidor (el del 30 nov se
+borró al publicar Actualidad).
 
 ## Respaldos
 

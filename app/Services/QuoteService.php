@@ -13,6 +13,8 @@
  *    la autoridad (cap. 12.4).
  * 4. Se guarda una copia del paquete y extras (snapshot, cap. 12.8).
  * 5. Código AK-COT-AAAA-NNNN y enlace a la ficha del cliente por teléfono.
+ * 6. Código Cliente AK de quien lo recomendó (opcional): se comprueba que
+ *    exista y que no sea el del propio cliente.
  *
  * Traslado de `createQuoteRequest` y `buildSnapshot` de `quotes.service.ts`.
  */
@@ -55,10 +57,11 @@ class QuoteService
 
         $this->availability->assertMinimumNotice($data['eventDate']);
         [$packageId, $categoryId, $snapshot] = $this->buildSnapshot($data);
+        $referral = $this->clients->referrerCode($data['referralCode'] ?? null, (string) $data['phone']);
         $year = (int) substr($this->availability->today(), 0, 4);
 
         try {
-            return DB::transaction(function () use ($data, $packageId, $categoryId, $snapshot, $year, $key) {
+            return DB::transaction(function () use ($data, $packageId, $categoryId, $snapshot, $referral, $year, $key) {
                 $quote = QuoteRequest::query()->create([
                     'code' => RequestStatus::quoteCode($year, $this->requests->nextSequence("COT-{$year}")),
                     'status' => 'en_revision',
@@ -74,11 +77,12 @@ class QuoteService
                     'client_phone' => $data['phone'],
                     'client_email' => ($data['email'] ?? null) ?: null,
                     'client_id' => $this->clients->ensureForContact($data),
+                    'referral_code' => $referral,
                     'source' => 'web',
                     'options' => [],
                     'idempotency_key' => $key,
                 ]);
-                $this->requests->recordEvent('quote', $quote->id, null, 'en_revision', 'Solicitud web');
+                $this->requests->recordEvent('quote', $quote->id, null, 'en_revision', 'Solicitud web'.($referral ? " · recomendado por {$referral}" : ''));
 
                 return ['code' => $quote->code, 'status' => $quote->status, 'duplicate' => false];
             });

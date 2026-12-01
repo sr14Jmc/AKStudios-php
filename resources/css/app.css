@@ -198,3 +198,117 @@ body {
         animation: none;
     }
 }
+
+/*
+ * Texto de las publicaciones de Actualidad AK (y del editor del panel, para
+ * que se vea igual al escribir): párrafos aireados, subtítulos con la letra
+ * de títulos, citas con filete dorado y enlaces subrayados.
+ */
+.prose-ak {
+    font-size: 1.125rem;
+    line-height: 1.8;
+    color: color-mix(in srgb, var(--ak-text) 90%, transparent);
+    overflow-wrap: anywhere;
+}
+.prose-ak > * + * {
+    margin-top: 1.25em;
+}
+.prose-ak h2,
+.prose-ak h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--ak-text);
+}
+.prose-ak h2 {
+    font-size: 1.75rem;
+    margin-top: 2em;
+}
+.prose-ak h3 {
+    font-size: 1.35rem;
+    margin-top: 1.75em;
+}
+.prose-ak a {
+    color: var(--ak-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.prose-ak a:hover {
+    color: var(--ak-primary-hover);
+}
+.prose-ak strong,
+.prose-ak b {
+    color: var(--ak-text);
+    font-weight: 600;
+}
+.prose-ak ul,
+.prose-ak ol {
+    padding-left: 1.4em;
+}
+.prose-ak ul {
+    list-style: disc;
+}
+.prose-ak ol {
+    list-style: decimal;
+}
+.prose-ak li + li {
+    margin-top: 0.4em;
+}
+.prose-ak li::marker {
+    color: var(--ak-primary);
+}
+.prose-ak blockquote {
+    border-left: 3px solid var(--ak-primary);
+    padding: 0.25em 0 0.25em 1.25em;
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-style: italic;
+    line-height: 1.6;
+    color: var(--ak-text);
+}
+.prose-ak pre {
+    white-space: pre-wrap;
+    border-radius: 12px;
+    background: var(--ak-elevated);
+    padding: 1em 1.25em;
+    font-size: 0.95rem;
+}
+.prose-ak del {
+    color: var(--ak-text-muted);
+}
+/* La primera letra del primer párrafo, grande (solo en la página pública). */
+.prose-ak.has-dropcap > p:first-child::first-letter {
+    float: left;
+    margin: 0.08em 0.12em 0 0;
+    font-family: var(--font-display);
+    font-size: 3.6em;
+    font-weight: 700;
+    line-height: 0.85;
+    color: var(--ak-primary);
+}
+
+/* Editor del panel (Trix): caja de escritura, botones activos y ventana de enlace. */
+trix-editor {
+    display: block;
+    min-height: 18rem;
+    outline: none;
+}
+trix-editor:empty:not(:focus)::before {
+    content: attr(placeholder);
+    color: var(--ak-text-muted);
+}
+trix-toolbar [data-trix-active] {
+    background: color-mix(in srgb, var(--ak-primary) 18%, transparent);
+    color: var(--ak-primary);
+}
+trix-toolbar [data-trix-dialog] {
+    display: none;
+}
+trix-toolbar [data-trix-dialog][data-trix-active] {
+    display: block;
+    background: none;
+    color: inherit;
+}
+trix-toolbar [data-trix-dialog] [data-trix-validate]:invalid {
+    border-color: var(--ak-danger);
+}

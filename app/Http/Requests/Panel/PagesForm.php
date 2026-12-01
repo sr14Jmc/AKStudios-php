@@ -14,10 +14,10 @@ namespace App\Http\Requests\Panel;
 class PagesForm extends PanelFormRequest
 {
     /** Secciones del inicio (cada una debe aparecer una vez). */
-    public const HOME_SECTIONS = ['hero', 'ticker', 'promotions', 'services', 'portfolio', 'story', 'packages', 'process', 'testimonials', 'faq', 'cta'];
+    public const HOME_SECTIONS = ['hero', 'ticker', 'promotions', 'services', 'portfolio', 'story', 'packages', 'process', 'testimonials', 'news', 'faq', 'cta'];
 
     /** Páginas internas con encabezado editable. */
-    public const WEB_PAGES = ['servicios', 'portafolio', 'paquetes', 'cotizar', 'reservar', 'contacto', 'historia'];
+    public const WEB_PAGES = ['servicios', 'portafolio', 'paquetes', 'cotizar', 'reservar', 'contacto', 'historia', 'actualidad'];
 
     /** Abre el JSON del formulario. */
     protected function prepareForValidation(): void
