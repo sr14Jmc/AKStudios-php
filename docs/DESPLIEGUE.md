@@ -17,6 +17,7 @@ repositorio.
 | Configuración | `~/akstudios.jhamilmc.com/.env` (permisos 600). Contraseñas: las escribe el dueño desde cPanel → Administrador de archivos |
 | Fotos de la web | `public/uploads/media` (cada una con sus copias livianas `<id>-400/800/1200.webp`) |
 | Galerías de clientes | `storage/app/galleries` (no públicas) |
+| Videos y archivos grandes | **No** en el hosting: Cloudflare R2, depósito `ak-entregas` (ver `docs/ENTREGAS.md`); en `.env` los `R2_*` (llave de solo lectura) |
 | Registros de errores | `storage/logs/laravel-AAAA-MM-DD.log` (30 días) |
 
 El WordPress de `jhamilmc.com` (carpeta `public_html`) no se borra: solo se

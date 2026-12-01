@@ -219,6 +219,9 @@
                     </form>
                 @endif
             </x-panel.card>
+            <x-panel.card title="Entrega de videos" id="entrega" class="scroll-mt-6">
+                @include('panel.reservations.delivery')
+            </x-panel.card>
             <x-panel.card title="Cambiar estado">
                 <x-panel.status-changer :action="route('panel.reservations.status', $r)" :options="\App\Domain\RequestStatus::nextReservation($r->status)" />
             </x-panel.card>

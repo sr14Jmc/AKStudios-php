@@ -12,7 +12,8 @@
  * revelar qué códigos son reales.
  *
  * El espacio muestra la reserva, sus etapas, pagos (sin datos internos del
- * equipo), las galerías que el cliente ya puede ver y su código Cliente AK.
+ * equipo), las galerías que el cliente ya puede ver, la entrega de videos y
+ * archivos (Cloudflare R2, si el estudio la publicó) y su código Cliente AK.
  */
 
 namespace App\Services;
@@ -38,7 +39,7 @@ class ClientPortalService
 
     private const CODE_WINDOW = 3600;
 
-    public function __construct(private GalleryService $galleries) {}
+    public function __construct(private GalleryService $galleries, private DeliveryService $deliveries) {}
 
     /**
      * Reserva que corresponde al código y WhatsApp escritos.
@@ -99,6 +100,7 @@ class ClientPortalService
                 ])->values()->all(),
             ],
             'galleries' => $this->visibleGalleries($r),
+            'delivery' => $this->deliveries->forClient($r),
         ];
     }
 

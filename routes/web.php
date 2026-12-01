@@ -14,6 +14,7 @@ use App\Http\Controllers\Panel\ClientController;
 use App\Http\Controllers\Panel\ContentController;
 use App\Http\Controllers\Panel\ContractController;
 use App\Http\Controllers\Panel\DashboardController;
+use App\Http\Controllers\Panel\DeliveryController;
 use App\Http\Controllers\Panel\DocumentController;
 use App\Http\Controllers\Panel\GalleryController;
 use App\Http\Controllers\Panel\MediaController;
@@ -69,6 +70,7 @@ Route::get('/mi-espacio-ak', [ClientPortalController::class, 'show'])->name('por
 Route::post('/mi-espacio-ak', [ClientPortalController::class, 'login'])->name('portal.login');
 Route::post('/mi-espacio-ak/salir', [ClientPortalController::class, 'logout'])->name('portal.logout');
 Route::get('/mi-espacio-ak/galeria/{gallery}', [ClientPortalController::class, 'gallery'])->name('portal.gallery');
+Route::get('/mi-espacio-ak/entrega/descargar', [ClientPortalController::class, 'download'])->middleware('throttle:30,1')->name('portal.download');
 
 Route::get('/galeria/{token}', [ClientGalleryController::class, 'show'])->name('gallery');
 Route::post('/galeria/{token}', [ClientGalleryController::class, 'unlock'])->name('gallery.unlock');
@@ -113,6 +115,9 @@ Route::prefix('panel')->name('panel.')->group(function () {
         Route::put('/reservas/{reservation}/estado', [ReservationController::class, 'status'])->name('reservations.status');
         Route::put('/reservas/{reservation}/precio', [ReservationController::class, 'pricing'])->name('reservations.pricing');
         Route::put('/reservas/{reservation}/mensaje-cliente', [ReservationController::class, 'clientMessage'])->name('reservations.clientMessage');
+        Route::post('/reservas/{reservation}/entrega/actualizar', [DeliveryController::class, 'refresh'])->name('deliveries.refresh');
+        Route::put('/reservas/{reservation}/entrega', [DeliveryController::class, 'publish'])->name('deliveries.publish');
+        Route::get('/reservas/{reservation}/entrega/descargar', [DeliveryController::class, 'download'])->name('deliveries.download');
         Route::post('/reservas/{reservation}/pagos', [ReservationController::class, 'storePayment'])->name('reservations.payments.store');
         Route::put('/pagos/{payment}/anular', [ReservationController::class, 'voidPayment'])->name('payments.void');
         Route::get('/reservas/{reservation}/contrato', [ContractController::class, 'edit'])->name('contracts.edit');

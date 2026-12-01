@@ -1,7 +1,8 @@
 {{--
     Mi Espacio AK — el espacio del cliente: saludo y mensaje del estudio,
     etapas de su reserva, datos principales, pagos (total, pagado, saldo e
-    historial) y sus galerías con acceso directo (sin otra clave).
+    historial), sus galerías con acceso directo (sin otra clave) y, si el
+    estudio la publicó, su entrega de videos y archivos (Cloudflare R2).
     Traslado del portal de la Suite V4.8 del WordPress.
 --}}
 @extends('layouts.web', ['title' => 'Mi Espacio AK', 'noindex' => true])
@@ -42,7 +43,7 @@
             </div>
         </div>
         <nav aria-label="Secciones de tu espacio" class="mx-auto mt-8 flex max-w-6xl gap-2 overflow-x-auto px-4 text-sm sm:px-6 lg:px-8">
-            @foreach (['estado' => 'Estado', 'reserva' => 'Mi reserva', 'pagos' => 'Pagos', 'galeria' => 'Galería'] as $id => $label)
+            @foreach (['estado' => 'Estado', 'reserva' => 'Mi reserva', 'pagos' => 'Pagos', 'galeria' => 'Galería'] + ($delivery ? ['entrega' => 'Videos y archivos'] : []) as $id => $label)
                 <a href="#{{ $id }}" class="shrink-0 rounded-full border border-border px-4 py-1.5 text-muted transition-colors hover:border-primary hover:text-primary">{{ $label }}</a>
             @endforeach
         </nav>
@@ -193,6 +194,43 @@
                 </ul>
             @endif
         </section>
+
+        {{-- Entrega de videos y archivos (Cloudflare R2): baja directo de R2 con un enlace temporal. --}}
+        @if ($delivery)
+            <section id="entrega" class="{{ $card }} scroll-mt-28">
+                <p class="{{ $kicker }}">Videos y archivos</p>
+                <h2 class="mt-1 font-display text-2xl font-bold">Tu entrega</h2>
+                @if ($delivery['error'])
+                    <p class="mt-4 rounded-2xl border border-border bg-background/40 p-5 text-sm text-muted">No pudimos cargar tus archivos en este momento. Inténtalo de nuevo en unos minutos.</p>
+                @elseif (empty($delivery['files']))
+                    <div class="mt-4 flex flex-col items-center rounded-2xl border border-dashed border-border p-8 text-center">
+                        <x-lucide-clock class="size-8 text-muted" aria-hidden="true" />
+                        <h3 class="mt-3 font-display text-xl font-bold">Tus archivos ya no están disponibles</h3>
+                        <p class="mt-1 max-w-md text-sm text-muted">Los guardamos {{ (int) config('ak.r2.delivery_days', 14) }} días después de la entrega. Si necesitas otra copia, escríbenos.</p>
+                        <a href="{{ $help }}" target="_blank" rel="noopener noreferrer" class="mt-4 {{ Ui::button('outline', 'md') }}"><x-lucide-message-circle class="size-4" aria-hidden="true" /> Escribir al estudio</a>
+                    </div>
+                @else
+                    <p class="mt-2 max-w-2xl text-sm text-muted">Descárgalos con Wi‑Fi y guarda una copia en tu computadora o celular: cada archivo está disponible hasta la fecha indicada. Si una descarga se corta, vuelve a pulsar «Descargar».</p>
+                    <ul class="mt-5 grid gap-3">
+                        @foreach ($delivery['files'] as $f)
+                            <li class="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-background/40 p-4 sm:p-5">
+                                <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary"><x-lucide-film class="size-5" aria-hidden="true" /></span>
+                                <div class="min-w-0 flex-1 basis-48">
+                                    <p class="break-words font-medium">{{ $f['name'] }}</p>
+                                    <p class="mt-0.5 text-sm text-muted">
+                                        {{ \App\Services\DeliveryService::size($f['size']) }} ·
+                                        <span class="{{ $f['soon'] ? 'font-semibold text-warning' : '' }}">disponible hasta el {{ Ui::longDate($f['expiresAt']) }}</span>
+                                    </p>
+                                </div>
+                                <a href="{{ route('portal.download', ['archivo' => $f['name']]) }}" class="{{ Ui::button('primary', 'md', 'w-full sm:w-auto') }}" rel="nofollow">
+                                    <x-lucide-download class="size-4" aria-hidden="true" /> Descargar
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
+        @endif
 
         {{-- Código Cliente AK --}}
         @if ($clientCode)

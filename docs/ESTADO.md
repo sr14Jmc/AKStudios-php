@@ -65,7 +65,31 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
   reaparece si se eliminan servicios (`db:seed` lo carga una sola vez).
 - Medido en la web real (inicio recorrido completo, Edge): fotos en
   celular 2,2 MB → 0,93 MB; en computadora 2,4 MB → 0,54 MB.
-- 146 pruebas.
+
+### Hecho — Entregas de videos por Cloudflare R2 (`docs/ENTREGAS.md`)
+
+- Los DNS del dominio pasaron (por error del dueño, sin daño) de Cloudflare
+  a HostGator; se verificó web, HTTPS y correo. Se queda así.
+- Cuenta nueva de Cloudflare con R2: depósito privado `ak-entregas`, regla
+  de borrado a los 14 días, llaves `ak-pc-subidas` (escritura, PC) y
+  `ak-web-descargas` (solo lectura, web). Ninguna clave pasó por el chat.
+- Los archivos van de la PC a R2 (`scripts/subir-entrega.sh`, rclone) a la
+  carpeta con el código de la reserva. La ficha de la reserva lista la
+  carpeta (tamaño, fecha de borrado, descargas del cliente), publica u
+  oculta en Mi Espacio AK y arma el aviso por WhatsApp. El cliente descarga
+  con un enlace firmado de 12 h directo desde R2: nada pasa por el hosting.
+- Firma S3 (SigV4) propia en `App\Support\S3Signer`, probada con los
+  ejemplos oficiales de AWS. `php artisan ak:r2-check` prueba la conexión.
+- 153 pruebas.
+
+### Pendiente de las entregas
+
+- El dueño escribe los `R2_*` (llave `ak-web-descargas`) en el `.env` del
+  servidor; luego `php artisan optimize` y `ak:r2-check`.
+- En la PC: descomprimir rclone y completar `herramientas/r2/subidas.env`.
+- (Recomendado) Mover los respaldos diarios de `~/respaldos` a otro
+  depósito de R2: la política de HostGator no permite usar el hosting como
+  respaldo, y en el mismo servidor no protegen si este falla.
 
 ### Siguiente paso
 

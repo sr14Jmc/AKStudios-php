@@ -3,7 +3,8 @@
 /**
  * Mi Espacio AK (/mi-espacio-ak): el cliente entra con el código de su
  * reserva y su WhatsApp (completo o últimos 4 dígitos) y ve su reserva,
- * pagos, galerías y el mensaje del estudio. El acceso dura 24 horas en ese
+ * pagos, galerías, la entrega de videos y archivos (descarga directa desde
+ * Cloudflare R2) y el mensaje del estudio. El acceso dura 24 horas en ese
  * navegador. No aparece en buscadores. Traslado del portal de la Suite V4.8.
  */
 
@@ -16,6 +17,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Gallery;
 use App\Models\ReservationRequest;
 use App\Services\ClientPortalService;
+use App\Services\DeliveryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -69,6 +71,26 @@ class ClientPortalController extends Controller
         $request->session()->put('gallery.'.$gallery->token, $gallery->id);
 
         return redirect()->route('gallery', $gallery->token);
+    }
+
+    /**
+     * Descarga de un archivo de su entrega: enlace temporal de Cloudflare R2
+     * (el archivo baja directo de R2, no pasa por la web). Solo archivos de la
+     * carpeta de su reserva y con la entrega publicada.
+     */
+    public function download(Request $request, DeliveryService $deliveries): RedirectResponse
+    {
+        $reservation = $this->current($request);
+        if (! $reservation) {
+            return redirect()->route('portal')->with('error', 'Tu acceso venció. Vuelve a entrar con tu código y WhatsApp.');
+        }
+        abort_unless($reservation->delivery_published_at, 404);
+        $url = $deliveries->downloadUrl($reservation, (string) $request->query('archivo', ''), 'cliente');
+        if (! $url) {
+            return redirect()->to(route('portal').'#entrega')->with('error', 'Ese archivo ya no está disponible. Escríbenos si necesitas otra copia.');
+        }
+
+        return redirect()->away($url);
     }
 
     /** Reserva abierta en este navegador (si el acceso no venció). */

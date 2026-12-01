@@ -36,6 +36,21 @@ return [
     // Fotos de la web que se respaldan (vacío = public/uploads).
     'uploads_dir' => env('AK_UPLOADS_DIR', ''),
 
+    /**
+     * Entregas de videos y archivos grandes por Cloudflare R2 (depósito
+     * privado). La llave de la web es de SOLO LECTURA: lista la carpeta de
+     * cada reserva y firma enlaces de descarga temporales. Los archivos se
+     * borran solos en R2 a los `delivery_days` días (regla del depósito).
+     * Vacío = entregas desactivadas.
+     */
+    'r2' => [
+        'endpoint' => rtrim((string) env('R2_ENDPOINT', ''), '/'),
+        'bucket' => env('R2_BUCKET', 'ak-entregas'),
+        'key' => env('R2_ACCESS_KEY_ID', ''),
+        'secret' => env('R2_SECRET_ACCESS_KEY', ''),
+        'delivery_days' => (int) env('R2_DELIVERY_DAYS', 14),
+    ],
+
     /** Largo mínimo de las contraseñas del equipo (SPEC cap. 38). */
     'min_password' => 12,
 ];

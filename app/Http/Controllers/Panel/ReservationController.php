@@ -16,6 +16,7 @@ use App\Http\Requests\Panel\PaymentForm;
 use App\Http\Requests\Panel\PricingForm;
 use App\Models\PaymentMovement;
 use App\Models\ReservationRequest;
+use App\Services\DeliveryService;
 use App\Services\PaymentService;
 use App\Services\RequestService;
 use App\Services\ReservationService;
@@ -42,7 +43,7 @@ class ReservationController extends Controller
     }
 
     /** Detalle de una reserva. */
-    public function show(ReservationRequest $reservation, RequestService $requests): View
+    public function show(ReservationRequest $reservation, RequestService $requests, DeliveryService $deliveries): View
     {
         $payments = $this->payments->summary($reservation);
         // Sugerencia de importe: lo que falta del adelanto o, si ya se cubrió, el saldo.
@@ -56,6 +57,7 @@ class ReservationController extends Controller
             'today' => CalendarDate::today(now()),
             'paymentKey' => (string) Str::uuid(),
             'events' => $requests->events('reservation', $reservation->id),
+            'delivery' => $deliveries->forPanel($reservation),
         ]);
     }
 

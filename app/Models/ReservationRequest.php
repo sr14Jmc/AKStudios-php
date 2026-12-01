@@ -25,6 +25,7 @@ class ReservationRequest extends Model
         return [
             'pricing' => 'array',
             'guests' => 'integer',
+            'delivery_published_at' => 'datetime',
         ];
     }
 

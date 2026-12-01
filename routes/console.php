@@ -10,14 +10,17 @@
  *   trabajo nuevo del portafolio o la galería de un trabajo.
  * - ak:backup: respaldo diario de la base, las fotos y la configuración.
  * - ak:media-variants: copias livianas de las fotos ya subidas (para la web).
+ * - ak:r2-check: prueba la conexión con Cloudflare R2 (entregas de videos).
  */
 
+use App\Exceptions\RequestRejected;
 use App\Models\Category;
 use App\Models\MediaAsset;
 use App\Models\PortfolioItem;
 use App\Models\PortfolioPhoto;
 use App\Models\Promotion;
 use App\Services\BackupService;
+use App\Services\DeliveryService;
 use App\Services\MediaService;
 use App\Services\PortfolioService;
 use App\Services\SettingsService;
@@ -155,3 +158,25 @@ Artisan::command('ak:media-variants', function () {
 
     return 0;
 })->purpose('Crea las copias livianas de las fotos de la biblioteca que no las tengan');
+
+/*
+ * Comprueba que la web puede leer el depósito de entregas en Cloudflare R2
+ * con los datos R2_* del .env (no muestra ninguna clave).
+ */
+Artisan::command('ak:r2-check', function (DeliveryService $deliveries) {
+    if (! $deliveries->configured()) {
+        $this->error('Faltan datos R2_* en el .env (R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY).');
+
+        return 1;
+    }
+    try {
+        $count = $deliveries->check();
+    } catch (RequestRejected $e) {
+        $this->error($e->getMessage());
+
+        return 1;
+    }
+    $this->info('Conexión con R2 correcta. Depósito «'.config('ak.r2.bucket')."»: {$count} archivo(s).");
+
+    return 0;
+})->purpose('Comprueba la conexión con Cloudflare R2 (entregas)');
