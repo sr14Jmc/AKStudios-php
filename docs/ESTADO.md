@@ -74,13 +74,20 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
   Se compararon con huella visual: 3 eran los mismos trabajos que ya
   estaban (se unieron), se quitó una foto duplicada y quedaron 0 repetidas
   en todo el portafolio. Los textos de cada sesión pasaron como historia.
-- 123 pruebas.
+- **Vales**: «Generar vales» crea lotes (hasta 200) con códigos AK-XXXXXX y
+  lista para copiar o descargar (CSV); todo vale empieza con AK.
+- **Código Cliente AK** (AK-2026-001): se asigna solo con el primer pago o a
+  mano en la ficha; se ve en Clientes, en la ficha (con sus recomendaciones)
+  y en Mi Espacio AK. Al reservar se puede indicar el código de quien
+  recomendó (debe existir y no ser el propio).
+- **Respaldos automáticos** diarios (base, fotos y configuración) con
+  aviso en el Resumen y descarga a la PC. Ver `docs/DESPLIEGUE.md`.
+- 128 pruebas.
 
 ### Siguiente paso
 
 Etapa 6 (parte 2):
 - Revisión del dueño en el subdominio (web y panel con su cuenta).
-- Respaldos automáticos con cron (base + `storage/app/galleries` + `public/uploads`).
 - Contenido que se quiera conservar del WordPress (fotos, textos).
 - (Opcional) usar jhamilmc.com como dirección principal más adelante.
 

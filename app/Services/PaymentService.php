@@ -10,6 +10,7 @@
  * - Los movimientos nunca se borran: un error se corrige anulándolo con
  *   motivo, y queda quién y cuándo lo anuló (cap. 13.4).
  * - Una clave de idempotencia evita registrar dos veces el mismo pago.
+ * - El primer pago de un cliente le asigna su código Cliente AK (contrato).
  * Esto NO cobra dinero ni emite comprobantes SUNAT (cap. 13.6).
  *
  * Traslado de `payments.service.ts`.
@@ -21,6 +22,7 @@ use App\Domain\Money;
 use App\Domain\Payments;
 use App\Domain\Pricing;
 use App\Exceptions\RequestRejected;
+use App\Models\Client;
 use App\Models\PaymentMovement;
 use App\Models\ReservationRequest;
 use App\Models\User;
@@ -85,6 +87,11 @@ class PaymentService
                     'user_id' => $user->id,
                     'idempotency_key' => $key,
                 ]);
+                // Contrato, programa «Cliente AK»: el código se asigna al formalizar con el primer pago.
+                if ($input['kind'] === 'pago' && $reservation->client_id && ($client = Client::query()->find($reservation->client_id)) && ! $client->client_code) {
+                    $code = app(ClientService::class)->assignCode($client, (int) substr($input['paidOn'], 0, 4));
+                    $this->requests->recordEvent('reservation', $reservation->id, $reservation->status, $reservation->status, "Código Cliente AK asignado: {$code}.", $user->id);
+                }
                 $label = Payments::KIND_LABELS[$input['kind']];
                 $this->requests->recordEvent('reservation', $reservation->id, $reservation->status, $reservation->status,
                     "{$label} registrado: ".Money::of($input['amountCents'])->format()." ({$input['paidOn']}).", $user->id);

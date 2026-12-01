@@ -25,3 +25,6 @@ Thumbs.db
 
 # Fotos subidas desde el panel (se respaldan aparte, no van al repositorio)
 /public/uploads
+
+# Respaldos locales (php artisan ak:backup en la PC): nunca al repositorio
+/storage/respaldos

@@ -24,10 +24,30 @@ final class Vouchers
     /** Formato aceptado: letras, números, guiones y espacios (3 a 40). */
     public const PATTERN = '/^[A-Za-z0-9][A-Za-z0-9 \-]{1,38}[A-Za-z0-9]$/';
 
+    /** Máximo de vales por lote al generarlos. */
+    public const MAX_BATCH = 200;
+
     /** Código como lo guarda el estudio: mayúsculas y espacios simples ("ak 2026-15" → "AK 2026-15"). */
     public static function normalize(string $code): string
     {
         return strtoupper((string) preg_replace('/\s+/', ' ', trim($code)));
+    }
+
+    /**
+     * Todo vale del estudio empieza con "AK": si no lo trae, se le agrega
+     * ("navidad26" → "AK-NAVIDAD26"; "ak-x1" queda "AK-X1").
+     */
+    public static function withPrefix(string $code): string
+    {
+        $code = self::normalize($code);
+
+        return $code === '' || str_starts_with($code, 'AK') ? $code : 'AK-'.$code;
+    }
+
+    /** ¿Tiene la forma de un código Cliente AK (AK-2026-001)? Esos no pueden ser vales. */
+    public static function looksLikeClientCode(string $code): bool
+    {
+        return (bool) preg_match('/^AK-\d{4}-\d{3,}$/', self::normalize($code));
     }
 
     /**

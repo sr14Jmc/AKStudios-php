@@ -1,6 +1,7 @@
 {{--
     Directorio de clientes (SPEC cap. 36.2): búsqueda flexible (nombre sin
-    tildes, DNI o teléfono parcial, correo) y una fila por persona. La
+    tildes, DNI o teléfono parcial, correo o código Cliente AK) y una fila
+    por persona, con su código Cliente AK si ya lo tiene. La
     búsqueda es un formulario GET: queda en la URL. Traslado de ClientsView.tsx.
 --}}
 @extends('layouts.panel', ['title' => 'Clientes'])
@@ -30,6 +31,7 @@
                         <div class="min-w-0 flex-1">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="truncate font-medium">{{ $c->full_name }}</span>
+                                @if ($c->client_code)<span class="rounded-md bg-primary/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary">{{ $c->client_code }}</span>@endif
                                 <x-panel.segment-badge :segment="$c->stats['segment']" />
                             </div>
                             <p class="mt-1 truncate text-sm text-muted">{{ $c->phone }}{{ $c->email ? ' · '.$c->email : '' }}</p>

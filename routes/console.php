@@ -8,6 +8,7 @@
  * - ak:import-photos: sube fotos a la biblioteca (mismo proceso que el panel:
  *   WebP liviano, sin GPS) y las asigna a un servicio, una promoción, un
  *   trabajo nuevo del portafolio o la galería de un trabajo.
+ * - ak:backup: respaldo diario de la base, las fotos y la configuración.
  */
 
 use App\Models\Category;
@@ -15,11 +16,13 @@ use App\Models\MediaAsset;
 use App\Models\PortfolioItem;
 use App\Models\PortfolioPhoto;
 use App\Models\Promotion;
+use App\Services\BackupService;
 use App\Services\MediaService;
 use App\Services\PortfolioService;
 use App\Services\SettingsService;
 use App\Services\TeamService;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
 
 Artisan::command('ak:owner', function (TeamService $team, SettingsService $settings) {
     try {
@@ -104,3 +107,22 @@ Artisan::command('ak:import-photos {list : archivo JSON con las fotos} {--replac
 
     return 0;
 })->purpose('Importa fotos a la biblioteca y las asigna a servicios o promociones');
+
+/*
+ * Respaldo diario (cron del hosting): base, fotos y configuración en la
+ * carpeta de respaldos, con comprobación y limpieza de copias viejas.
+ */
+Artisan::command('ak:backup', function (BackupService $backups) {
+    try {
+        $r = $backups->run();
+    } catch (Throwable $e) {
+        Log::error('Respaldo fallido: '.$e->getMessage());
+        $this->error('Respaldo fallido: '.$e->getMessage());
+
+        return 1;
+    }
+    $this->info(sprintf('Respaldo listo en %s · base %s (%d KB) · %d archivos (%d copiados, %d KB nuevos).',
+        $backups->dir(), $r['database']['file'], round($r['database']['bytes'] / 1024), $r['files']['count'], $r['files']['copied'], round($r['files']['bytes'] / 1024)));
+
+    return 0;
+})->purpose('Respalda la base, las fotos y la configuración');

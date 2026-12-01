@@ -355,6 +355,7 @@ function bookingForm(config) {
                 guests: optionalNumber(f.get('guests')),
                 location: get('location') || null,
                 notes: get('notes') || null,
+                referralCode: get('referralCode').toUpperCase() || null,
                 fullName: get('fullName'),
                 phone: get('phone'),
                 email: get('email') || null,
@@ -370,6 +371,7 @@ function bookingForm(config) {
             if (this.isVoucher && !/^[A-Z0-9][A-Z0-9 -]{1,38}[A-Z0-9]$/.test(data.voucherCode)) {
                 errors.voucherCode = 'Escribe el código de tu vale (letras y números)';
             }
+            if (data.referralCode && !/^AK-\d{4}-\d{3,}$/.test(data.referralCode)) errors.referralCode = 'El código Cliente AK tiene la forma AK-2026-001';
             if (!data.acceptsTerms) errors.acceptsTerms = 'Debes aceptar las condiciones para enviar';
             this.errors = errors;
             if (Object.keys(errors).length) return;
@@ -398,6 +400,7 @@ function bookingForm(config) {
                 `WhatsApp: ${d.phone}`,
                 d.email ? `Correo: ${d.email}` : null,
                 d.notes ? `Idea: ${d.notes}` : null,
+                d.referralCode ? `Me recomendó: ${d.referralCode}` : null,
             ];
             return whatsappLink(config.whatsapp, lines.filter(Boolean).join('\n'));
         },

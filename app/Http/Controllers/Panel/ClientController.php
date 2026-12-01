@@ -1,8 +1,9 @@
 <?php
 
 /**
- * Clientes (CRM, SPEC cap. 9 y 36.2): directorio con búsqueda, ficha 360°,
- * alta y edición, y la búsqueda rápida que usa "Nueva cotización".
+ * Clientes (CRM, SPEC cap. 9 y 36.2): directorio con búsqueda, ficha 360°
+ * (con su código Cliente AK y sus recomendaciones), alta y edición, y la
+ * búsqueda rápida que usa "Nueva cotización".
  */
 
 namespace App\Http\Controllers\Panel;
@@ -10,6 +11,7 @@ namespace App\Http\Controllers\Panel;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Panel\ClientForm;
 use App\Models\Client;
+use App\Models\ReservationRequest;
 use App\Services\ClientService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -42,10 +44,22 @@ class ClientController extends Controller
         return redirect()->route('panel.clients.show', $client)->with('success', 'Ficha guardada.');
     }
 
-    /** Ficha 360°. */
+    /** Ficha 360° (con su código Cliente AK y las reservas que lo recomendaron). */
     public function show(Client $client): View
     {
-        return view('panel.clients.show', $this->clients->detail($client));
+        $referrals = $client->client_code
+            ? ReservationRequest::query()->where('referral_code', $client->client_code)->orderByDesc('created_at')->get()
+            : collect();
+
+        return view('panel.clients.show', $this->clients->detail($client) + ['referrals' => $referrals]);
+    }
+
+    /** Asigna ahora su código Cliente AK (si aún no lo tiene). */
+    public function assignCode(Client $client): RedirectResponse
+    {
+        $code = $this->clients->assignCode($client);
+
+        return redirect()->route('panel.clients.show', $client)->with('success', "Código Cliente AK asignado: {$code}.");
     }
 
     /** Formulario de edición. */

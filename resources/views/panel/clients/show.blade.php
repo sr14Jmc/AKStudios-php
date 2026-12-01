@@ -96,7 +96,33 @@
                 <a href="{{ route('panel.galleries.create', ['cliente' => $client->id]) }}" class="{{ Ui::panelButton('outline') }}"><x-lucide-images class="size-4" aria-hidden="true" /> Nueva galería</a>
             </x-panel.card>
         </div>
-        <x-panel.card title="Datos" class="xl:self-start">
+        <div class="space-y-6 xl:self-start">
+        <x-panel.card title="Cliente AK">
+            @if ($client->client_code)
+                <p class="font-mono text-2xl font-bold tracking-wider text-primary">{{ $client->client_code }}</p>
+                <p class="mt-1 text-xs text-muted">Su código personal del programa de beneficios. Quien contrate mencionándolo recibe 5 % de descuento; {{ explode(' ', $client->full_name)[0] }} gana 10 % por recomendación antes de su evento (hasta 2), si su contrato incluye el programa.</p>
+                <h3 class="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-muted">Recomendaciones · {{ $referrals->count() }}</h3>
+                @if ($referrals->isEmpty())
+                    <p class="mt-1 text-sm text-muted">Nadie ha reservado con su código todavía.</p>
+                @else
+                    <ul class="mt-1 divide-y divide-border text-sm">
+                        @foreach ($referrals as $ref)
+                            <li><a href="{{ route('panel.reservations.show', $ref) }}" class="flex items-center justify-between gap-2 py-2 hover:text-primary">
+                                <span class="min-w-0 truncate">{{ $ref->client_name }} <span class="text-xs text-muted">· {{ $ref->code }}</span></span>
+                                <x-panel.status-badge :status="$ref->status" />
+                            </a></li>
+                        @endforeach
+                    </ul>
+                @endif
+            @else
+                <p class="text-sm text-muted">Aún no tiene código. Se asigna solo con su primer pago (o al preparar su contrato), como dice el contrato.</p>
+                <form method="POST" action="{{ route('panel.clients.code', $client) }}" class="mt-3">
+                    @csrf
+                    <button type="submit" class="{{ Ui::panelButton('outline') }}"><x-lucide-badge-check class="size-4" aria-hidden="true" /> Asignar código ahora</button>
+                </form>
+            @endif
+        </x-panel.card>
+        <x-panel.card title="Datos">
             <x-panel.detail-list :items="['WhatsApp' => $client->phone, 'Correo' => $client->email, 'DNI / documento' => $client->document_id, 'Cliente desde' => Ui::dateTime($client->created_at)]" />
             @if ($client->notes)
                 <div class="mt-5 rounded-xl bg-elevated p-4 text-sm">
@@ -105,5 +131,6 @@
                 </div>
             @endif
         </x-panel.card>
+        </div>
     </div>
 @endsection

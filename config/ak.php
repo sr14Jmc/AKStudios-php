@@ -25,6 +25,15 @@ return [
     'galleries_dir' => env('AK_GALLERIES_DIR', ''),
     'portfolio_dir' => env('AK_PORTFOLIO_DIR', ''),
 
+    /**
+     * Respaldos (php artisan ak:backup): carpeta fuera de la web. Vacío =
+     * storage/respaldos (PC). En el hosting: ~/respaldos/akstudios.
+     */
+    'backup_dir' => env('AK_BACKUP_DIR', ''),
+    'mysqldump' => env('AK_MYSQLDUMP', 'mysqldump'),
+    // Fotos de la web que se respaldan (vacío = public/uploads).
+    'uploads_dir' => env('AK_UPLOADS_DIR', ''),
+
     /** Largo mínimo de las contraseñas del equipo (SPEC cap. 38). */
     'min_password' => 12,
 ];

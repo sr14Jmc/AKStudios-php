@@ -63,8 +63,21 @@ de Laravel + caché de un año para `build/assets` y `uploads/media`. El
 `noindex` de la etapa de prueba se quitó el 30 nov 2026 (respaldo en
 `~/respaldos/akstudios-htaccess-2026-11-30`).
 
+## Respaldos
+
+- **Automáticos**: cron diario a las 02:30 del servidor (03:30 en Lima):
+  `php artisan ak:backup` → `~/respaldos/akstudios/` (fuera de la web):
+  `base/` (base completa .sql.gz, 30 copias), `archivos/<fecha>/` (galerías
+  y fotos de la web, 14 copias; lo que no cambió se enlaza y no ocupa más) y
+  `config/` (.env, 5 copias). Registro en `cron.log`; el Resumen del panel
+  avisa a los administradores si falló o si tiene más de 2 días.
+- **Copia en la PC**: `bash scripts/descargar-respaldos.sh` baja el último a
+  `J:\AKStudios\datos\respaldos\<fecha>\` (guarda las 8 más recientes).
+- **Restaurar la base**: `gunzip -c base/akstudios-<fecha>.sql.gz | mysql dalhyphi_akstudios`
+  (con el usuario de la base) y las fotos copiando `archivos/<fecha>/galerias`
+  a `storage/app/galleries` y `archivos/<fecha>/web` a `public/uploads`.
+
 ## Pendiente
 
-- Respaldos automáticos (base + `storage/app/galleries` + `public/uploads`).
 - (Opcional, más adelante) usar `jhamilmc.com` como dirección principal:
   apuntar el dominio a `public/`, cambiar `APP_URL` y redirigir el subdominio.

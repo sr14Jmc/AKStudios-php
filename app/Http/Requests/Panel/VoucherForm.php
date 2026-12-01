@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Vale creado o editado en el panel (Catálogo → Vales): código, descripción,
+ * Vale creado o editado en el panel (Catálogo → Vales): código (siempre
+ * empieza con "AK"; si no lo trae se le agrega), descripción,
  * servicio opcional, vencimiento opcional, usos permitidos y si está activo.
  */
 
@@ -11,11 +12,11 @@ use App\Domain\Vouchers;
 
 class VoucherForm extends PanelFormRequest
 {
-    /** Normaliza el código antes de validarlo (mayúsculas, espacios simples). */
+    /** Normaliza el código antes de validarlo: mayúsculas y siempre con "AK" al inicio. */
     protected function prepareForValidation(): void
     {
         if (is_string($this->input('code'))) {
-            $this->merge(['code' => Vouchers::normalize($this->input('code'))]);
+            $this->merge(['code' => Vouchers::withPrefix($this->input('code'))]);
         }
     }
 
@@ -23,7 +24,11 @@ class VoucherForm extends PanelFormRequest
     public function rules(): array
     {
         return [
-            'code' => ['required', 'string', 'regex:'.Vouchers::PATTERN],
+            'code' => ['required', 'string', 'regex:'.Vouchers::PATTERN, function (string $attr, mixed $value, \Closure $fail) {
+                if (Vouchers::looksLikeClientCode((string) $value)) {
+                    $fail('Ese formato (AK-2026-001) es de los códigos Cliente AK. Usa otro.');
+                }
+            }],
             'description' => ['required', 'string', 'min:3', 'max:120'],
             'serviceId' => ['nullable', 'string', 'exists:categories,id'],
             'expiresOn' => ['nullable', $this->calendarDate()],

@@ -110,6 +110,7 @@ Route::prefix('panel')->name('panel.')->group(function () {
         Route::get('/clientes/{client}', [ClientController::class, 'show'])->name('clients.show');
         Route::get('/clientes/{client}/editar', [ClientController::class, 'edit'])->name('clients.edit');
         Route::put('/clientes/{client}', [ClientController::class, 'update'])->name('clients.update');
+        Route::post('/clientes/{client}/codigo', [ClientController::class, 'assignCode'])->name('clients.code');
 
         // Catálogo
         Route::get('/servicios', [CatalogController::class, 'categories'])->name('categories');
@@ -131,6 +132,9 @@ Route::prefix('panel')->name('panel.')->group(function () {
         Route::put('/extras/{extra}', [CatalogController::class, 'saveExtra'])->name('extras.update');
         Route::get('/vales', [VoucherController::class, 'index'])->name('vouchers');
         Route::get('/vales/nuevo', [VoucherController::class, 'form'])->name('vouchers.create');
+        Route::get('/vales/generar', [VoucherController::class, 'generateForm'])->name('vouchers.generate');
+        Route::post('/vales/generar', [VoucherController::class, 'generate'])->name('vouchers.generate.store');
+        Route::get('/vales/lote/{batch}.csv', [VoucherController::class, 'batchCsv'])->where('batch', '[A-Za-z0-9]+')->name('vouchers.batch.csv');
         Route::post('/vales', [VoucherController::class, 'save'])->name('vouchers.store');
         Route::get('/vales/{voucher}', [VoucherController::class, 'form'])->name('vouchers.edit');
         Route::put('/vales/{voucher}', [VoucherController::class, 'save'])->name('vouchers.update');

@@ -9,8 +9,11 @@
 
 namespace App\Services;
 
+use App\Domain\CalendarDate;
 use App\Domain\Clients;
+use App\Domain\Contracts;
 use App\Models\Client;
+use Illuminate\Support\Facades\DB;
 
 class ClientService
 {
@@ -43,6 +46,35 @@ class ClientService
             'phone_key' => $key,
             'email' => $email,
         ])->id;
+    }
+
+    /**
+     * Código Cliente AK (programa de beneficios del contrato): "AK-2026-001",
+     * correlativo por año. Se asigna una sola vez y se conserva; si ya lo
+     * tiene, se devuelve el mismo.
+     */
+    public function assignCode(Client $client, ?int $year = null): string
+    {
+        return DB::transaction(function () use ($client, $year) {
+            $fresh = Client::query()->lockForUpdate()->findOrFail($client->id);
+            if (! $fresh->client_code) {
+                $year ??= (int) substr(CalendarDate::today(now()), 0, 4);
+                $fresh->update(['client_code' => Contracts::clientCode($year, app(RequestService::class)->nextSequence("CLI-{$year}"))]);
+            }
+            $client->client_code = $fresh->client_code;
+
+            return $fresh->client_code;
+        });
+    }
+
+    /**
+     * Busca la ficha por su código Cliente AK (con o sin guiones/minúsculas).
+     */
+    public function findByCode(string $code): ?Client
+    {
+        $code = strtoupper(trim($code));
+
+        return $code === '' ? null : Client::query()->where('client_code', $code)->first();
     }
 
     /** Máximo de fichas que muestra el directorio. */

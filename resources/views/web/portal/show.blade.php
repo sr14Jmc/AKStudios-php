@@ -194,6 +194,21 @@
             @endif
         </section>
 
+        {{-- Código Cliente AK --}}
+        @if ($clientCode)
+            <section class="{{ $card }} flex flex-wrap items-center justify-between gap-5" x-data="{ copied: false }">
+                <div class="max-w-xl">
+                    <p class="{{ $kicker }}">Programa Cliente AK</p>
+                    <h2 class="mt-1 font-display text-2xl font-bold">Tu código de cliente</h2>
+                    <p class="mt-1 text-sm text-muted">Compártelo: quien reserve escribiéndolo en «¿Te recomendó un Cliente AK?» suma beneficios del programa, para ti y para esa persona, según tu contrato.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="rounded-xl border border-primary/40 bg-primary/10 px-4 py-2 font-mono text-2xl font-bold tracking-wider text-primary">{{ $clientCode }}</span>
+                    <button type="button" class="{{ Ui::button('outline', 'md') }}" @click="navigator.clipboard?.writeText(@js($clientCode)).then(() => { copied = true; setTimeout(() => copied = false, 2000) })" x-text="copied ? 'Copiado' : 'Copiar'">Copiar</button>
+                </div>
+            </section>
+        @endif
+
         {{-- Ayuda --}}
         <section class="flex flex-wrap items-center justify-between gap-5 rounded-[var(--radius-card)] border border-primary/30 bg-gradient-to-br from-primary/10 to-transparent p-6 sm:p-7">
             <div>

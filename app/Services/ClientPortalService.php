@@ -12,7 +12,7 @@
  * revelar qué códigos son reales.
  *
  * El espacio muestra la reserva, sus etapas, pagos (sin datos internos del
- * equipo) y las galerías que el cliente ya puede ver.
+ * equipo), las galerías que el cliente ya puede ver y su código Cliente AK.
  */
 
 namespace App\Services;
@@ -21,6 +21,7 @@ use App\Domain\ClientPortal;
 use App\Domain\Galleries;
 use App\Domain\Payments;
 use App\Exceptions\RequestRejected;
+use App\Models\Client;
 use App\Models\Gallery;
 use App\Models\PaymentMovement;
 use App\Models\ReservationRequest;
@@ -81,6 +82,7 @@ class ClientPortalService
             'reservation' => $r,
             'firstName' => explode(' ', trim((string) $r->client_name))[0],
             'step' => ClientPortal::stepIndex($r->status),
+            'clientCode' => $r->client_id ? Client::query()->whereKey($r->client_id)->value('client_code') : null,
             'payments' => [
                 'totalCents' => $total,
                 'depositCents' => $deposit,

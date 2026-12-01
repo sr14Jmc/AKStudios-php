@@ -29,6 +29,31 @@
         </a>
     @endif
 
+    {{-- Respaldo (solo administradores): avisa si falló o si tiene más de 2 días. --}}
+    @if ($backup)
+        @php
+            $backupAt = isset($backup['at']) ? \Illuminate\Support\Carbon::parse($backup['at']) : null;
+            $backupBad = $backup['ok'] === false || ! $backupAt || $backupAt->lt(now()->subHours(50));
+        @endphp
+        <div class="mb-6 flex items-start gap-3 rounded-2xl border p-4 text-sm {{ $backupBad ? 'border-danger/50 bg-danger/10' : 'border-border bg-surface' }}" role="{{ $backupBad ? 'alert' : 'status' }}">
+            @if ($backupBad)
+                <x-lucide-shield-alert class="size-5 shrink-0 text-danger" aria-hidden="true" />
+                <span>
+                    @if (! $backupAt)
+                        Todavía no hay respaldos automáticos.
+                    @elseif ($backup['ok'] === false)
+                        El último respaldo falló ({{ \App\Support\Ui::dateTime($backupAt) }}): {{ $backup['error'] ?? 'error desconocido' }}.
+                    @else
+                        El último respaldo es del {{ \App\Support\Ui::dateTime($backupAt) }}: revisa el cron del hosting.
+                    @endif
+                </span>
+            @else
+                <x-lucide-shield-check class="size-5 shrink-0 text-success" aria-hidden="true" />
+                <span>Respaldo al día: {{ \App\Support\Ui::dateTime($backupAt) }} · base {{ number_format(($backup['database']['bytes'] ?? 0) / 1024) }} KB · {{ $backup['files']['count'] ?? 0 }} fotos respaldadas.</span>
+            @endif
+        </div>
+    @endif
+
     @if (count($reminders) > 0)
         @php $urgent = collect($reminders)->where('priority', 'alta')->count(); @endphp
         <a href="{{ route('panel.reminders') }}" class="mb-6 block rounded-2xl border border-primary/40 bg-primary/10 p-4 transition-colors hover:border-primary sm:p-5">

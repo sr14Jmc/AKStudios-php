@@ -63,16 +63,18 @@ class ReservationService
         $voucher = $isVoucher ? Vouchers::normalize((string) ($data['voucherCode'] ?? '')) : null;
         $package = empty($data['packageId']) || $isVoucher ? null : Package::query()
             ->whereKey($data['packageId'])->where('category_id', $service->id)->where('active', true)->first();
+        $referral = $this->referral($data);
         $today = $this->availability->today();
         $date = $data['eventDate'];
 
         try {
-            return DB::transaction(function () use ($data, $service, $package, $voucher, $today, $date, $key) {
+            return DB::transaction(function () use ($data, $service, $package, $voucher, $referral, $today, $date, $key) {
                 $this->requests->lockDay($date);
                 $this->availability->assertDateBookable($date);
                 if ($voucher) {
                     // El vale debe existir, estar activo, vigente, con usos libres y ser de este servicio.
-                    $this->vouchers->assertRedeemable($voucher, $service->id, $today);
+                    // Se guarda el código exacto del vale (el cliente pudo escribirlo sin "AK-").
+                    $voucher = $this->vouchers->assertRedeemable($voucher, $service->id, $today)->code;
                 }
 
                 $reservation = ReservationRequest::query()->create([
@@ -83,6 +85,7 @@ class ReservationService
                     'package_id' => $package?->id,
                     'package_name' => $voucher ? Vouchers::PACKAGE_NAME : $package?->name,
                     'voucher_code' => $voucher,
+                    'referral_code' => $referral,
                     'event_date' => $date,
                     'start_time' => $data['startTime'] ?? null,
                     'guests' => $data['guests'] ?? null,
@@ -94,7 +97,7 @@ class ReservationService
                     'client_id' => $this->clients->ensureForContact($data),
                     'idempotency_key' => $key,
                 ]);
-                $this->requests->recordEvent('reservation', $reservation->id, null, 'nueva', $voucher ? "Solicitud web · canje de vale {$voucher}" : 'Solicitud web');
+                $this->requests->recordEvent('reservation', $reservation->id, null, 'nueva', 'Solicitud web'.($voucher ? " · canje de vale {$voucher}" : '').($referral ? " · recomendado por {$referral}" : ''));
 
                 return ['code' => $reservation->code, 'status' => $reservation->status, 'duplicate' => false];
             });
@@ -106,6 +109,29 @@ class ReservationService
 
             return ['code' => $existing->code, 'status' => $existing->status, 'duplicate' => true];
         }
+    }
+
+    /**
+     * Código Cliente AK de quien lo recomendó: debe existir y no ser el del
+     * propio cliente (mismo WhatsApp). Devuelve el código normalizado o null.
+     *
+     * @throws RequestRejected
+     */
+    private function referral(array $data): ?string
+    {
+        $code = strtoupper(trim((string) ($data['referralCode'] ?? '')));
+        if ($code === '') {
+            return null;
+        }
+        $referrer = $this->clients->findByCode($code);
+        if (! $referrer) {
+            throw new RequestRejected('VALIDATION_ERROR', 422, 'Revisa los datos marcados.', ['referralCode' => 'No encontramos ese código Cliente AK. Revísalo con quien te recomendó.']);
+        }
+        if (\App\Domain\Clients::phoneKey((string) $referrer->phone) === \App\Domain\Clients::phoneKey((string) $data['phone'])) {
+            throw new RequestRejected('VALIDATION_ERROR', 422, 'Revisa los datos marcados.', ['referralCode' => 'Ese es tu propio código: compártelo con quien quieras recomendar.']);
+        }
+
+        return $code;
     }
 
     /**

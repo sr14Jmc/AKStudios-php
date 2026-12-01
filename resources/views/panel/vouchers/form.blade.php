@@ -20,7 +20,7 @@
             <x-panel.card title="Datos del vale">
                 <div class="grid gap-5 sm:grid-cols-2">
                     <x-panel.field label="Código" name="code" :value="$v?->code ?? $suggested" autocapitalize="characters" class="sm:col-span-2"
-                        hint="El que va impreso en el vale. Letras, números y guiones; se guarda en mayúsculas." />
+                        hint="El que va impreso en el vale. Siempre empieza con AK (si no lo escribes, se agrega solo). Letras, números y guiones." />
                     <x-panel.field label="¿Para qué es?" name="description" :value="$v?->description" placeholder="Sorteo de Navidad 2026" class="sm:col-span-2" />
                     <x-panel.field label="Servicio" name="serviceId" hint="Déjalo en «Cualquier servicio» si el vale sirve para todo.">
                         <select id="field-serviceId" name="serviceId" class="{{ Ui::PANEL_INPUT }}">

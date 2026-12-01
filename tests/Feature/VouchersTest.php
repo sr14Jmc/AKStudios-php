@@ -37,16 +37,16 @@ class VouchersTest extends TestCase
     public function test_panel_crea_edita_y_protege_los_vales(): void
     {
         $this->actingAs(User::factory()->create());
-        $this->get('/panel/vales')->assertOk()->assertSee('Aún no hay vales')->assertSee('Nuevo vale');
+        $this->get('/panel/vales')->assertOk()->assertSee('Aún no hay vales')->assertSee('Un vale con mi código');
         $this->get('/panel/vales/nuevo')->assertOk()->assertSee('value="AK-', false);
 
-        $this->post('/panel/vales', ['code' => 'x', 'description' => '', 'maxUses' => 0])->assertSessionHasErrors(['code', 'description', 'maxUses']);
+        $this->post('/panel/vales', ['code' => '', 'description' => '', 'maxUses' => 0])->assertSessionHasErrors(['code', 'description', 'maxUses']);
         $this->post('/panel/vales', ['code' => ' sorteo-nav26 ', 'description' => 'Sorteo de Navidad', 'serviceId' => 'infantil', 'expiresOn' => '2026-12-31', 'maxUses' => 1, 'active' => '1'])
             ->assertSessionHas('success');
         $v = Voucher::query()->sole();
-        $this->assertSame(['SORTEO-NAV26', 'infantil', true], [$v->code, $v->service_id, $v->active]);
-        $this->post('/panel/vales', ['code' => 'SORTEO-NAV26', 'description' => 'Otro', 'maxUses' => 1])->assertSessionHasErrors('code');
-        $this->get('/panel/vales')->assertSee('SORTEO-NAV26')->assertSee('Infantil')->assertSee('Disponible')->assertSee('0 de 1 uso');
+        $this->assertSame(['AK-SORTEO-NAV26', 'infantil', true], [$v->code, $v->service_id, $v->active]);
+        $this->post('/panel/vales', ['code' => 'AK-SORTEO-NAV26', 'description' => 'Otro', 'maxUses' => 1])->assertSessionHasErrors('code');
+        $this->get('/panel/vales')->assertSee('AK-SORTEO-NAV26')->assertSee('Infantil')->assertSee('Disponible')->assertSee('0 de 1 uso');
 
         // Usado: no cambia de código ni se borra; se puede desactivar.
         auth()->logout();
@@ -55,17 +55,49 @@ class VouchersTest extends TestCase
         $this->get("/panel/vales/{$v->id}")->assertSee('Usos · 1 de 1')->assertSee('Rosa Huamán')->assertDontSee('Sí, eliminar');
         $this->put("/panel/vales/{$v->id}", ['code' => 'OTRO-1', 'description' => 'Sorteo de Navidad', 'maxUses' => 1, 'active' => '1'])->assertSessionHasErrors('code');
         $this->delete("/panel/vales/{$v->id}")->assertSessionHas('error');
-        $this->put("/panel/vales/{$v->id}", ['code' => 'SORTEO-NAV26', 'description' => 'Sorteo de Navidad', 'maxUses' => 1])->assertSessionHas('success');
+        $this->put("/panel/vales/{$v->id}", ['code' => 'AK-SORTEO-NAV26', 'description' => 'Sorteo de Navidad', 'maxUses' => 1])->assertSessionHas('success');
         $this->assertFalse($v->fresh()->active);
         $this->get('/panel/vales')->assertSee('Desactivado');
 
         $r = ReservationRequest::query()->sole();
-        $this->get("/panel/reservas/{$r->id}")->assertSee('SORTEO-NAV26 · Sorteo de Navidad');
+        $this->get("/panel/reservas/{$r->id}")->assertSee('AK-SORTEO-NAV26 · Sorteo de Navidad');
 
         // Sin usar: se borra.
         $free = Voucher::query()->create(['code' => 'LIBRE-1', 'description' => 'Prueba', 'max_uses' => 1]);
         $this->delete("/panel/vales/{$free->id}")->assertRedirect('/panel/vales');
         $this->assertNull(Voucher::query()->find($free->id));
+    }
+
+    public function test_generar_vales_en_lote_y_prefijo_ak(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->get('/panel/vales')->assertSee('Generar vales');
+        $this->get('/panel/vales/generar')->assertOk()->assertSee('¿Cuántos?');
+        $this->post('/panel/vales/generar', ['count' => 0, 'description' => '', 'maxUses' => 1])->assertSessionHasErrors(['count', 'description']);
+        $this->post('/panel/vales/generar', ['count' => 201, 'description' => 'X', 'maxUses' => 1])->assertSessionHasErrors('count');
+
+        $res = $this->post('/panel/vales/generar', ['count' => 12, 'description' => 'Sorteo de Navidad', 'serviceId' => 'infantil', 'expiresOn' => '2026-12-31', 'maxUses' => 1]);
+        $batch = Voucher::query()->value('batch');
+        $res->assertRedirect("/panel/vales?lote={$batch}")->assertSessionHas('success', 'Se generaron 12 vales.');
+        $codes = Voucher::query()->where('batch', $batch)->pluck('code');
+        $this->assertCount(12, $codes->unique());
+        $codes->each(fn ($c) => $this->assertMatchesRegularExpression('/^AK-[A-HJ-KM-NP-Z2-9]{6}$/', $c));
+
+        $this->get("/panel/vales?lote={$batch}")->assertSee('Vales listos para imprimir · 12')->assertSee($codes->first());
+        $csv = $this->get("/panel/vales/lote/{$batch}.csv")->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8')->getContent();
+        $this->assertCount(13, array_filter(explode("\r\n", $csv)));
+        $this->assertStringContainsString('"'.$codes->first().'","Sorteo de Navidad","Infantil","2026-12-31","1"', $csv);
+        $this->get('/panel/vales/lote/NOEXISTE.csv')->assertNotFound();
+
+        // A mano: siempre empieza con AK; el formato de los códigos de cliente no se permite.
+        $this->post('/panel/vales', ['code' => 'navidad26', 'description' => 'Campaña', 'maxUses' => 50, 'active' => '1']);
+        $this->assertTrue(Voucher::query()->where('code', 'AK-NAVIDAD26')->exists());
+        $this->post('/panel/vales', ['code' => 'AK-2026-001', 'description' => 'Choca', 'maxUses' => 1])->assertSessionHasErrors('code');
+
+        // El cliente puede escribirlo sin el "AK-".
+        auth()->logout();
+        $this->book('navidad26')->assertCreated();
+        $this->assertSame('AK-NAVIDAD26', ReservationRequest::query()->value('voucher_code'));
     }
 
     public function test_la_web_solo_acepta_vales_disponibles(): void

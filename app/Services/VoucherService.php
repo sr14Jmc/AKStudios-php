@@ -14,6 +14,8 @@ use App\Models\ReservationRequest;
 use App\Models\User;
 use App\Models\Voucher;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class VoucherService
 {
@@ -58,7 +60,7 @@ class VoucherService
      */
     public function save(?Voucher $voucher, array $input, User $user): Voucher
     {
-        $code = Vouchers::normalize($input['code']);
+        $code = Vouchers::withPrefix($input['code']);
         $taken = Voucher::query()->where('code', $code)->when($voucher, fn ($q) => $q->whereKeyNot($voucher->id))->exists();
         if ($taken) {
             throw new RequestRejected('VALIDATION_ERROR', 422, 'Revisa los datos marcados.', ['code' => 'Ya existe un vale con ese código']);
@@ -85,6 +87,63 @@ class VoucherService
     }
 
     /**
+     * Genera varios vales iguales de una vez (para imprimirlos), cada uno con
+     * su código único "AK-XXXXXX". Devuelve el lote para listarlos.
+     *
+     * @param  array{description: string, serviceId: ?string, expiresOn: ?string, maxUses: int, notes: ?string}  $input
+     */
+    public function generate(int $count, array $input, User $user): string
+    {
+        $batch = strtoupper(Str::random(8));
+        DB::transaction(function () use ($count, $input, $user, $batch) {
+            for ($i = 0; $i < $count; $i++) {
+                do {
+                    $code = Vouchers::suggestCode();
+                } while (Voucher::query()->where('code', $code)->exists());
+                Voucher::query()->create([
+                    'code' => $code,
+                    'description' => $input['description'],
+                    'service_id' => $input['serviceId'],
+                    'expires_on' => $input['expiresOn'],
+                    'max_uses' => $input['maxUses'],
+                    'active' => true,
+                    'notes' => $input['notes'],
+                    'batch' => $batch,
+                    'created_by' => $user->id,
+                ]);
+            }
+        });
+
+        return $batch;
+    }
+
+    /**
+     * Vales de un lote, en el orden en que se generaron.
+     *
+     * @return Collection<int, Voucher>
+     */
+    public function batch(string $batch): Collection
+    {
+        return Voucher::query()->with('service:id,name')->where('batch', $batch)->orderBy('created_at')->orderBy('code')->get();
+    }
+
+    /** CSV del lote para imprimir los vales (código, para qué es, servicio, vence, usos). */
+    public function batchCsv(string $batch): string
+    {
+        $rows = [['Código', 'Para qué es', 'Servicio', 'Vence', 'Usos']];
+        foreach ($this->batch($batch) as $v) {
+            $rows[] = [$v->code, $v->description, $v->service?->name ?? 'Cualquier servicio',
+                $v->expires_on ? substr((string) $v->expires_on, 0, 10) : '', (string) $v->max_uses];
+        }
+        $out = "\u{FEFF}";
+        foreach ($rows as $row) {
+            $out .= implode(',', array_map(fn ($c) => '"'.str_replace('"', '""', (string) $c).'"', $row))."\r\n";
+        }
+
+        return $out;
+    }
+
+    /**
      * Borra un vale que nunca se usó (si ya se usó, se desactiva).
      *
      * @throws RequestRejected
@@ -106,7 +165,9 @@ class VoucherService
      */
     public function assertRedeemable(string $code, string $serviceId, string $today): Voucher
     {
-        $voucher = Voucher::query()->with('service:id,name')->where('code', Vouchers::normalize($code))->lockForUpdate()->first();
+        // El cliente puede escribirlo con o sin "AK-" al inicio.
+        $voucher = Voucher::query()->with('service:id,name')
+            ->whereIn('code', array_unique([Vouchers::normalize($code), Vouchers::withPrefix($code)]))->lockForUpdate()->first();
         $problem = Vouchers::problem($voucher ? [
             'active' => $voucher->active,
             'expiresOn' => $voucher->expires_on ? substr((string) $voucher->expires_on, 0, 10) : null,
