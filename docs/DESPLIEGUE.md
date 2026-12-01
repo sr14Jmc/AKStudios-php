@@ -8,7 +8,8 @@ repositorio.
 
 | Qué | Dónde |
 | --- | --- |
-| Web oficial | `https://akstudios.jhamilmc.com` (pasa por Cloudflare; Google la indexa desde el 30 nov 2026) |
+| Web oficial | `https://akstudios.jhamilmc.com` (Google la indexa desde el 30 nov 2026) |
+| DNS | En HostGator (cPanel → Editor de zona) desde el 1 dic 2026; antes en Cloudflare (`aisha`/`bayan`), cuenta sin acceso. La web y el correo Titan (MX, SPF, DKIM) se verificaron tras el cambio. HTTPS: certificado de HostGator (AutoSSL) |
 | Dominio principal | `jhamilmc.com` redirige (302) a la web oficial; el WordPress sigue intacto detrás |
 | Carpeta en el servidor | `~/akstudios.jhamilmc.com` — el subdominio apunta a su `public/` |
 | PHP | 8.4 (`/opt/cpanel/ea-php84/root/usr/bin/php`). El `php` de la consola es 8.3 y **no sirve** (librerías piden ≥ 8.4). Tiene `short_open_tag` activo: ninguna vista puede llevar un `<?` literal (lo vigila `tests/Unit/BladeShortTagsTest.php`) |
