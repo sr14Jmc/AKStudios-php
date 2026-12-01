@@ -1,5 +1,6 @@
 {{-- Fuente RSS de Actualidad AK (/actualidad/feed): las últimas 20 publicaciones. --}}
-{!! '<?xml version="1.0" encoding="UTF-8"?>' !!}
+{{-- "<" y "?" separados: con short_open_tag activo (el hosting) Blade no compilaría la línea. --}}
+{!! '<'.'?xml version="1.0" encoding="UTF-8"?'.'>' !!}
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
     <channel>
         <title>Actualidad · {{ $site['name'] }}</title>

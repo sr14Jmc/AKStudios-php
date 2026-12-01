@@ -11,7 +11,7 @@ repositorio.
 | Web oficial | `https://akstudios.jhamilmc.com` (pasa por Cloudflare; Google la indexa desde el 30 nov 2026) |
 | Dominio principal | `jhamilmc.com` redirige (302) a la web oficial; el WordPress sigue intacto detrás |
 | Carpeta en el servidor | `~/akstudios.jhamilmc.com` — el subdominio apunta a su `public/` |
-| PHP | 8.4 (`/opt/cpanel/ea-php84/root/usr/bin/php`). El `php` de la consola es 8.3 y **no sirve** (librerías piden ≥ 8.4) |
+| PHP | 8.4 (`/opt/cpanel/ea-php84/root/usr/bin/php`). El `php` de la consola es 8.3 y **no sirve** (librerías piden ≥ 8.4). Tiene `short_open_tag` activo: ninguna vista puede llevar un `<?` literal (lo vigila `tests/Unit/BladeShortTagsTest.php`) |
 | Base de datos | MySQL 5.7: `dalhyphi_akstudios`, usuario `dalhyphi_akweb` |
 | Configuración | `~/akstudios.jhamilmc.com/.env` (permisos 600). Contraseñas: las escribe el dueño desde cPanel → Administrador de archivos |
 | Fotos de la web | `public/uploads/media` |
