@@ -37,6 +37,34 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
     prueba 1»).
 - 142 pruebas.
 
+### Hecho — Web más liviana y catálogo con eliminar/ocultar
+
+- Diagnóstico: el servidor responde en 40–80 ms (no es el cuello de
+  botella; el resto es la distancia al hosting). Lo pesado eran las fotos:
+  el inicio bajaba ~2,2 MB porque cada tarjeta usaba la foto de 1920 px.
+- **Fotos adaptables**: cada foto de la biblioteca guarda también copias
+  de 400, 800 y 1200 px (`<id>-800.webp`); `App\Support\Img` arma el
+  `srcset` y el navegador baja solo la que necesita. Las fotos ya subidas
+  las recibe `php artisan ak:media-variants` (lo corre `publicar.sh`; no
+  toca las originales). El portafolio inicial (`public/images/portafolio`)
+  trae sus copias en el repositorio. Las tarjetas del portafolio y de
+  Actualidad usan la miniatura de 800 px; el panel, miniaturas de 400 px.
+- **Efectos**: los brillos dorados son degradados (`.glow-gold`) en vez de
+  `blur` de 120 px; la cabecera fija ya no desenfoca el fondo en el celular;
+  el logo de la portada usa un brillo fijo en vez de una sombra que se
+  recalculaba con cada cuadro de la animación, y tiene versión de 480 px.
+- Las secciones del inicio bajo la portada se dibujan al acercarse
+  (`content-visibility`, solo si tienen contenido). Las tipografías de la
+  portada se precargan (`App\Support\Fonts`). Ícono de 17 KB en vez de 74 KB.
+- **Catálogo**: servicios y paquetes se pueden **ocultar/mostrar** (ojo),
+  **editar** (lápiz) y **eliminar** (papelera) desde la lista; eliminar
+  también desde su ficha. Solo se elimina lo que nadie usó: si aparece en
+  reservas, cotizaciones o vales (los contratos y PDF lo vuelven a leer),
+  la papelera explica por qué y sugiere ocultarlo. Eliminar un servicio
+  elimina sus paquetes (si ninguno se usó). El catálogo inicial ya no
+  reaparece si se eliminan servicios (`db:seed` lo carga una sola vez).
+- 146 pruebas.
+
 ### Siguiente paso
 
 - Escribir las primeras publicaciones de Actualidad.

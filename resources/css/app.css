@@ -102,6 +102,36 @@ body {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
+/*
+ * Brillo dorado de fondo (detrás de títulos y portadas). Es un degradado
+ * radial: se ve como un círculo desenfocado, pero sin `filter: blur`, que
+ * en celulares hace pesado el scroll.
+ */
+.glow-gold,
+.glow-gold-soft {
+    --glow: 0.15;
+    border-radius: 9999px;
+    background: radial-gradient(
+        closest-side,
+        rgb(229 174 47 / var(--glow)),
+        rgb(229 174 47 / calc(var(--glow) * 0.45)) 50%,
+        transparent
+    );
+}
+.glow-gold-soft {
+    --glow: 0.1;
+}
+
+/*
+ * Secciones del inicio bajo la portada: el navegador no las dibuja hasta que
+ * se acercan a la pantalla (la primera carga y el scroll van más livianos).
+ * 600px es solo una estimación; luego recuerda su alto real.
+ */
+.cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 600px;
+}
+
 /* Aparición al hacer scroll: app.js agrega .is-visible cuando entra en pantalla. */
 .reveal {
     opacity: 0;

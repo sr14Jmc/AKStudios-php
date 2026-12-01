@@ -65,4 +65,17 @@
             </div>
         </div>
     </form>
+    @if ($p)
+        @php $why = \App\Services\CatalogService::usageText($usage); @endphp
+        <div class="mt-6">
+            @if ($why)
+                <p class="max-w-3xl rounded-xl border border-border bg-surface px-4 py-3 text-sm text-muted">
+                    <x-lucide-lock class="mr-1 inline size-4 align-[-3px]" aria-hidden="true" />
+                    No se puede eliminar porque aparece en {{ $why }} (sus contratos y PDF lo usan). Para que no se vea en la web, desmarca «Visible en la web» y guarda.
+                </p>
+            @else
+                <x-panel.delete-button :action="route('panel.packages.destroy', $p)" what="este paquete" />
+            @endif
+        </div>
+    @endif
 @endsection

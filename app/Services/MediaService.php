@@ -12,6 +12,9 @@
  * 3. Se eliminan los datos ocultos (EXIF), como la ubicación GPS: GD no los
  *    copia al archivo nuevo.
  * 4. El archivo va a public/uploads/media y sus datos a `media_assets`.
+ * 5. Se guardan también copias de 400, 800 y 1200 px de ancho
+ *    (<id>-400.webp…) para que la web descargue solo el tamaño necesario
+ *    (App\Support\Img). Las fotos antiguas las recibe `php artisan ak:media-variants`.
  *
  * Las fotos son para la web: se sirven tal cual desde /uploads/media/…
  * (las galerías privadas de clientes usan otra carpeta, no pública).
@@ -47,6 +50,12 @@ class MediaService
     /** Carpeta pública (dentro de public/) y ruta web de las fotos. */
     public const PUBLIC_DIR = 'uploads/media';
 
+    /** Anchos de las copias livianas de cada foto. */
+    public const VARIANT_WIDTHS = [400, 800, 1200];
+
+    /** Calidad WebP de las copias (se ven más chicas: basta un poco menos). */
+    public const VARIANT_QUALITY = 74;
+
     /** Ruta web de una foto. */
     public static function url(string $fileName): string
     {
@@ -56,7 +65,45 @@ class MediaService
     /** Carpeta absoluta donde se guardan (se puede cambiar en pruebas). */
     public function dir(): string
     {
+        return self::diskDir();
+    }
+
+    /** Lo mismo que dir(), para usar sin instancia (App\Support\Img). */
+    public static function diskDir(): string
+    {
         return config('ak.media_dir') ?: public_path(self::PUBLIC_DIR);
+    }
+
+    /** Nombre de la copia de un ancho: "<id>.webp" → "<id>-800.webp". */
+    public static function variantName(string $fileName, int $width): string
+    {
+        return preg_replace('/\.webp$/', '', $fileName)."-{$width}.webp";
+    }
+
+    /**
+     * Guarda las copias livianas que falten de una foto (solo las más chicas
+     * que la original). No toca la original. Devuelve cuántas creó.
+     */
+    public static function writeVariants(GdImage $image, string $dir, string $fileName): int
+    {
+        $w = imagesx($image);
+        $h = imagesy($image);
+        $created = 0;
+        foreach (self::VARIANT_WIDTHS as $width) {
+            $path = $dir.DIRECTORY_SEPARATOR.self::variantName($fileName, $width);
+            if ($width >= $w || is_file($path)) {
+                continue;
+            }
+            $height = max(1, (int) round($h * $width / $w));
+            $small = imagecreatetruecolor($width, $height);
+            imagealphablending($small, false);
+            imagesavealpha($small, true);
+            imagecopyresampled($small, $image, 0, 0, 0, 0, $width, $height, $w, $h);
+            imagewebp($small, $path, self::VARIANT_QUALITY);
+            $created++;
+        }
+
+        return $created;
     }
 
     /**
@@ -90,13 +137,14 @@ class MediaService
      */
     public function store(string $bytes, string $originalName, string $alt, ?string $userId): MediaAsset
     {
-        ['data' => $data, 'width' => $width, 'height' => $height] = self::toWebp($bytes, self::MAX_SIDE, self::QUALITY);
+        ['data' => $data, 'width' => $width, 'height' => $height, 'image' => $image] = self::toWebp($bytes, self::MAX_SIDE, self::QUALITY, keepImage: true);
         $fileName = Str::uuid().'.webp';
         $dir = $this->dir();
         if (! is_dir($dir)) {
             mkdir($dir, 0775, true);
         }
         file_put_contents($dir.DIRECTORY_SEPARATOR.$fileName, $data);
+        self::writeVariants($image, $dir, $fileName);
 
         try {
             return MediaAsset::query()->create([
@@ -110,8 +158,8 @@ class MediaService
                 'created_by' => $userId,
             ]);
         } catch (\Throwable $e) {
-            // Si no se pudo registrar, no se deja el archivo huérfano.
-            @unlink($dir.DIRECTORY_SEPARATOR.$fileName);
+            // Si no se pudo registrar, no se dejan archivos huérfanos.
+            $this->unlinkFiles($fileName);
             throw $e;
         }
     }
@@ -136,7 +184,16 @@ class MediaService
             throw new RequestRejected('CONFLICT', 409, 'Esta foto está en uso ('.$usedBy->take(3)->join(', ').'). Cámbiala allí antes de eliminarla.');
         }
         $asset->delete();
-        @unlink($this->dir().DIRECTORY_SEPARATOR.$asset->file_name);
+        $this->unlinkFiles($asset->file_name);
+    }
+
+    /** Borra del disco una foto y sus copias livianas. */
+    private function unlinkFiles(string $fileName): void
+    {
+        @unlink($this->dir().DIRECTORY_SEPARATOR.$fileName);
+        foreach (self::VARIANT_WIDTHS as $width) {
+            @unlink($this->dir().DIRECTORY_SEPARATOR.self::variantName($fileName, $width));
+        }
     }
 
     /**

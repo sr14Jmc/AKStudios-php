@@ -14,7 +14,7 @@ repositorio.
 | PHP | 8.4 (`/opt/cpanel/ea-php84/root/usr/bin/php`). El `php` de la consola es 8.3 y **no sirve** (librerías piden ≥ 8.4). Tiene `short_open_tag` activo: ninguna vista puede llevar un `<?` literal (lo vigila `tests/Unit/BladeShortTagsTest.php`) |
 | Base de datos | MySQL 5.7: `dalhyphi_akstudios`, usuario `dalhyphi_akweb` |
 | Configuración | `~/akstudios.jhamilmc.com/.env` (permisos 600). Contraseñas: las escribe el dueño desde cPanel → Administrador de archivos |
-| Fotos de la web | `public/uploads/media` |
+| Fotos de la web | `public/uploads/media` (cada una con sus copias livianas `<id>-400/800/1200.webp`) |
 | Galerías de clientes | `storage/app/galleries` (no públicas) |
 | Registros de errores | `storage/logs/laravel-AAAA-MM-DD.log` (30 días) |
 
@@ -43,8 +43,9 @@ ssh -p 2222 -i /j/AKStudios/herramientas/ssh/hostgator_akstudios -o IdentitiesOn
 2. `bash scripts/publicar.sh` (desde Git Bash, en `J:\AKStudios\codigo-php`).
 
 El script pone la web en mantenimiento unos segundos, reemplaza solo el
-código, aplica migraciones y el catálogo inicial (no pisa lo editado en el
-panel), optimiza y la vuelve a abrir. No toca `.env`, `storage/`,
+código, aplica migraciones y el catálogo inicial (una sola vez; no pisa lo
+editado en el panel), crea las copias livianas de fotos que falten
+(`ak:media-variants`, sin tocar las originales), optimiza y la vuelve a abrir. No toca `.env`, `storage/`,
 `public/uploads` ni `public/.htaccess`.
 
 ## Instalación inicial (hecha el 30 nov 2026)

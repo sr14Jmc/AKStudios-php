@@ -255,8 +255,8 @@ class NewsTest extends TestCase
         $this->assertFileExists($this->dir."/{$post->id}/{$photo->id}-sm.webp");
         $this->get("/panel/actualidad/{$post->id}")->assertSee('Galería · 1 foto');
         $this->get("/actualidad/{$post->slug}")->assertSee($photo->thumbUrl())->assertSee('Galería · 1 foto');
-        // Sin portada elegida, la tarjeta usa la primera foto.
-        $this->get('/actualidad')->assertSee($photo->url());
+        // Sin portada elegida, la tarjeta usa la primera foto (su versión liviana).
+        $this->get('/actualidad')->assertSee($photo->thumbUrl());
 
         $this->delete("/panel/actualidad/{$post->id}")->assertRedirect('/panel/actualidad');
         $this->assertFileDoesNotExist($this->dir."/{$post->id}/{$photo->id}.webp");

@@ -4,8 +4,9 @@
     lente en las coordenadas del archivo original (1254 × 959 px).
     - loop: dispara cada pocos segundos (portada); sin él, al aparecer.
     - eager: es lo principal al abrir la página (carga de inmediato).
+    - sizes: ancho con que se muestra (elige la versión de 480 u 800 px).
 --}}
-@props(['loop' => false, 'eager' => false])
+@props(['loop' => false, 'eager' => false, 'sizes' => '(min-width: 1024px) 23rem, (min-width: 640px) 20rem, 17rem'])
 @php
     $cx = 975; $cy = 576; $disc = 141; $hide = 147; $rest = 60; $gold = '#E3AE35';
     $pct = fn ($v, $t) => number_format($v / $t * 100, 2, '.', '');
@@ -13,7 +14,9 @@
     $maskId = 'ak-aperture-'.\Illuminate\Support\Str::random(8);
 @endphp
 <div data-aperture @if ($loop) data-loop @endif {{ $attributes->merge(['class' => 'relative']) }}>
-    <img src="{{ asset('images/brand/isotipo-blanco-800.webp') }}" alt="AK JhamilMc Studios" width="800" height="612"
+    <img src="{{ asset('images/brand/isotipo-blanco-800.webp') }}"
+        srcset="{{ asset('images/brand/isotipo-blanco-480.webp') }} 480w, {{ asset('images/brand/isotipo-blanco-800.webp') }} 800w"
+        sizes="{{ $sizes }}" alt="AK JhamilMc Studios" width="800" height="612"
         loading="{{ $eager ? 'eager' : 'lazy' }}" @if ($eager) fetchpriority="high" @endif
         class="h-auto w-full" style="mask-image: {{ $mask }}; -webkit-mask-image: {{ $mask }}">
     <svg viewBox="0 0 1254 959" class="pointer-events-none absolute inset-0 size-full" aria-hidden="true">

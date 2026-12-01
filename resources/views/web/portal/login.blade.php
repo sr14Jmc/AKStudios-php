@@ -8,7 +8,7 @@
 @section('content')
     @php $input = Ui::INPUT; @endphp
     <section class="grain relative overflow-hidden px-4 pb-20 pt-32 sm:px-6 lg:px-8">
-        <div aria-hidden="true" class="absolute left-1/4 top-1/3 -z-10 size-[34rem] -translate-x-1/2 rounded-full bg-primary/10 blur-[120px]"></div>
+        <div aria-hidden="true" class="absolute left-1/4 top-1/3 -z-10 size-[34rem] -translate-x-1/2 glow-gold-soft"></div>
         <div class="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1.1fr_1fr]">
             <div>
                 <p class="text-xs font-semibold uppercase tracking-[0.25em] text-primary">Mi Espacio AK Studios</p>

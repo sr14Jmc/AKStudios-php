@@ -24,4 +24,18 @@
             <a href="{{ route('panel.categories') }}" class="{{ \App\Support\Ui::panelButton('outline') }}">Cancelar</a>
         </div>
     </form>
+    @if ($category)
+        @php $why = \App\Services\CatalogService::usageText($usage); @endphp
+        <div class="mt-6 max-w-3xl">
+            @if ($why)
+                <p class="rounded-xl border border-border bg-surface px-4 py-3 text-sm text-muted">
+                    <x-lucide-lock class="mr-1 inline size-4 align-[-3px]" aria-hidden="true" />
+                    No se puede eliminar porque tiene {{ $why }}. Para que no se vea en la web (ni sus paquetes), desmarca «Visible en la web» y guarda.
+                </p>
+            @else
+                <x-panel.delete-button :action="route('panel.categories.destroy', $category)"
+                    :what="match ($usage['packages']) { 0 => 'este servicio', 1 => 'este servicio y su paquete', default => 'este servicio y sus '.$usage['packages'].' paquetes' }" />
+            @endif
+        </div>
+    @endif
 @endsection

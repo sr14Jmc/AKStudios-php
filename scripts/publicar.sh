@@ -9,8 +9,8 @@
 #    librerías de producción (composer --no-dev). Sin pruebas ni documentos.
 # 3. En el servidor: pone la web en mantenimiento, reemplaza SOLO el código
 #    (app, config, database, resources, routes, vendor, public/build…),
-#    aplica las migraciones y el catálogo inicial (no pisa lo editado en el
-#    panel), optimiza y vuelve a abrir la web.
+#    aplica las migraciones, el catálogo inicial (no pisa lo editado en el
+#    panel) y las copias livianas de fotos nuevas, optimiza y vuelve a abrir la web.
 #
 # Nunca toca: .env (contraseñas), storage/ (galerías, sesiones, registros),
 # public/uploads (fotos de la web) ni public/.htaccess (PHP 8.4 de cPanel y
@@ -68,6 +68,7 @@ ssh_run "set -e
     mkdir -p storage/app/galleries storage/fonts storage/framework/cache storage/framework/sessions storage/framework/views storage/logs public/uploads/media
     $REMOTE_PHP artisan migrate --force
     $REMOTE_PHP artisan db:seed --force
+    $REMOTE_PHP artisan ak:media-variants
     $REMOTE_PHP artisan optimize
     $REMOTE_PHP artisan up
     chmod 750 ~/$REMOTE_DIR" < "$WORK/paquete.tar.gz"

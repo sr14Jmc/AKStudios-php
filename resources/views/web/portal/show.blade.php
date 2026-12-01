@@ -24,7 +24,7 @@
 
     {{-- Encabezado --}}
     <header class="grain relative overflow-hidden border-b border-border pb-10 pt-32">
-        <div aria-hidden="true" class="absolute -top-40 left-1/2 -z-10 size-[36rem] -translate-x-1/2 rounded-full bg-primary/15 blur-[120px]"></div>
+        <div aria-hidden="true" class="absolute -top-40 left-1/2 -z-10 size-[36rem] -translate-x-1/2 glow-gold"></div>
         <div class="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-6 px-4 sm:px-6 lg:px-8">
             <div class="min-w-0 max-w-2xl">
                 <p class="{{ $kicker }}">Mi Espacio AK Studios</p>

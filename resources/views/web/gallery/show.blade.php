@@ -30,7 +30,7 @@
 
     <div class="pb-32" x-data="clientGallery(@js($config))" @keydown.window="key($event)">
         <header class="grain relative overflow-hidden border-b border-border pb-10 pt-32">
-            <div aria-hidden="true" class="absolute -top-40 left-1/2 -z-10 size-[36rem] -translate-x-1/2 rounded-full bg-primary/15 blur-[120px]"></div>
+            <div aria-hidden="true" class="absolute -top-40 left-1/2 -z-10 size-[36rem] -translate-x-1/2 glow-gold"></div>
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <p class="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-primary">Galería privada</p>
                 <h1 class="font-display text-4xl font-bold sm:text-5xl">{{ $g->title }}</h1>
@@ -98,7 +98,7 @@
                             <template x-if="open">
                                 <button type="button" @click="toggle(p)" :aria-pressed="isPicked(p)" :aria-label="isPicked(p) ? `Quitar ${p.name} de mi selección` : `Elegir ${p.name}`"
                                     :class="isPicked(p) ? 'bg-primary text-on-primary' : 'bg-black/50 text-white hover:bg-black/70'"
-                                    class="absolute right-2 top-2 grid size-10 place-items-center rounded-full backdrop-blur transition-colors">
+                                    class="absolute right-2 top-2 grid size-10 place-items-center rounded-full transition-colors">
                                     <x-web.aperture-spinner x-show="busy.has(p.id)" class="size-5" />
                                     <x-lucide-heart x-show="!busy.has(p.id)" class="size-5" ::class="isPicked(p) && 'fill-current'" aria-hidden="true" />
                                 </button>
@@ -117,7 +117,7 @@
 
         {{-- Barra de avance y envío --}}
         @if ($open)
-            <div class="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/90 backdrop-blur">
+            <div class="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95">
                 <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
                     <div class="min-w-0 flex-1" aria-live="polite">
                         <p class="font-semibold" x-text="`${count} ${limit > 0 ? `de ${limit} ` : ''}${count === 1 && limit === 0 ? 'foto elegida' : 'fotos elegidas'}`"></p>

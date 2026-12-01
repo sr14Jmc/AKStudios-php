@@ -17,9 +17,9 @@
                 <x-web.reveal :delay="$i * 60" class="{{ $shapes[$item->shape] ?? '' }} h-full">
                     <a href="{{ route('portfolio.show', $item->slug) }}" class="group relative block h-full overflow-hidden rounded-[var(--radius-card)] border border-border focus-visible:ring-2 focus-visible:ring-primary"
                         aria-label="{{ $item->title }}{{ $count ? " · ver {$count} fotos" : '' }}">
-                        <x-web.photo :src="$item->coverUrl()" :alt="$item->title" :tone="$tones[$i % count($tones)]" :eager="($all ?? false) && $i < 2" class="h-full transition-transform duration-700 group-hover:scale-105" />
+                        <x-web.photo :src="$item->coverUrl(thumb: true)" :alt="$item->title" sizes="(min-width: 640px) 50vw, 100vw" :tone="$tones[$i % count($tones)]" :eager="($all ?? false) && $i < 2" class="h-full transition-transform duration-700 group-hover:scale-105" />
                         @if ($count)
-                            <span class="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-xs font-medium text-white backdrop-blur">
+                            <span class="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-xs font-medium text-white">
                                 <x-lucide-images class="size-3.5" aria-hidden="true" /> {{ $count }}
                             </span>
                         @endif

@@ -7,6 +7,7 @@
 --}}
 @php
     $cover = $item->coverUrl();
+    $coverSet = \App\Support\Img::srcset($cover);
     $photos = $item->photos;
     $story = trim((string) $item->story);
     $summary = $story !== '' ? \Illuminate\Support\Str::limit(preg_replace('/\s+/', ' ', $story), 155) : "{$item->category} · trabajo de AK JhamilMc Studios en Cajamarca.";
@@ -21,7 +22,7 @@
         {{-- Portada --}}
         <header class="relative isolate overflow-hidden border-b border-border pt-36 pb-16 sm:pb-24">
             @if ($cover)
-                <img src="{{ $cover }}" alt="" fetchpriority="high" class="absolute inset-0 -z-20 size-full object-cover opacity-45">
+                <img src="{{ $cover }}" @if ($coverSet) srcset="{{ $coverSet }}" sizes="100vw" @endif alt="" fetchpriority="high" class="absolute inset-0 -z-20 size-full object-cover opacity-45">
             @endif
             <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-t from-background via-background/70 to-background/30"></div>
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -51,7 +52,7 @@
         <section class="mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8" aria-label="Galería de fotos">
             @if ($photos->isEmpty())
                 @if ($cover)
-                    <img src="{{ $cover }}" alt="{{ $item->title }}" class="mx-auto max-h-[80vh] rounded-[var(--radius-card)] border border-border">
+                    <img src="{{ $cover }}" @if ($coverSet) srcset="{{ $coverSet }}" sizes="(min-width: 1280px) 1200px, 100vw" @endif alt="{{ $item->title }}" class="mx-auto max-h-[80vh] rounded-[var(--radius-card)] border border-border">
                 @endif
             @else
                 @php $cols = $photos->count() <= 2 ? 'sm:columns-2' : ($photos->count() <= 6 ? 'sm:columns-2 lg:columns-3' : 'sm:columns-2 lg:columns-3 xl:columns-4'); @endphp
@@ -92,7 +93,7 @@
                     @foreach ($related as $r)
                         <li>
                             <a href="{{ route('portfolio.show', $r->slug) }}" class="group relative block aspect-[4/5] overflow-hidden rounded-[var(--radius-card)] border border-border">
-                                <x-web.photo :src="$r->coverUrl()" :alt="$r->title" class="h-full transition-transform duration-700 group-hover:scale-105" />
+                                <x-web.photo :src="$r->coverUrl(thumb: true)" :alt="$r->title" class="h-full transition-transform duration-700 group-hover:scale-105" />
                                 <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-5">
                                     <span class="text-xs uppercase tracking-[0.2em] text-primary">{{ $r->category }}</span>
                                     <span class="block font-display text-lg font-semibold">{{ $r->title }}</span>

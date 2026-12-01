@@ -1,13 +1,15 @@
 {{--
     Paquetes agrupados por servicio, con atajos de un clic: destacar como
-    "Más elegido" (estrella) y mostrar u ocultar en la web (ojo).
+    "Más elegido" (estrella), mostrar u ocultar en la web (ojo), editar
+    (lápiz) y eliminar (papelera; solo si ninguna solicitud lo usa).
     Traslado de PackagesView.tsx y PackageList.tsx.
 --}}
 @extends('layouts.panel', ['title' => 'Paquetes'])
 @use('App\Support\Ui')
+@use('App\Services\CatalogService')
 
 @section('content')
-    <x-panel.page-title title="Paquetes" description="Lo que cambies aquí se publica en la web enseguida. La estrella destaca un paquete como «Más elegido» y el ojo lo muestra u oculta.">
+    <x-panel.page-title title="Paquetes" description="Lo que cambies aquí se publica en la web enseguida. La estrella destaca un paquete como «Más elegido», el ojo lo muestra u oculta, el lápiz lo edita y la papelera lo elimina si nadie lo usó.">
         <x-slot:actions><a href="{{ route('panel.packages.create') }}" class="{{ Ui::panelButton() }}"><x-lucide-plus class="size-4" aria-hidden="true" /> Nuevo paquete</a></x-slot:actions>
     </x-panel.page-title>
 
@@ -34,7 +36,10 @@
                                     <span class="ml-2">· {{ $p->duration }} · {{ $p->delivery }}</span>
                                 </p>
                             </div>
-                            <div class="flex shrink-0 items-center gap-1">
+                            @php $why = CatalogService::usageText($usage[$p->id]); @endphp
+                            <x-panel.catalog-actions :name="$p->name" :active="$p->active"
+                                :toggle-url="route('panel.packages.active', $p)" :edit-url="route('panel.packages.edit', $p)" :delete-url="route('panel.packages.destroy', $p)"
+                                :blocked="$why ? 'No se puede eliminar: aparece en '.$why.' (los contratos y PDF lo usan). Ocúltalo con el ojo y ya no se verá en la web.' : null">
                                 <form method="POST" action="{{ route('panel.packages.featured', $p) }}">
                                     @csrf @method('PUT')
                                     <button type="submit" title="{{ $p->badge ? 'Quitar destacado' : 'Destacar como Más elegido' }}" aria-label="{{ $p->badge ? 'Quitar destacado de '.$p->name : 'Destacar '.$p->name }}"
@@ -42,14 +47,7 @@
                                         <x-lucide-star class="size-5" :fill="$p->badge ? 'currentColor' : 'none'" />
                                     </button>
                                 </form>
-                                <form method="POST" action="{{ route('panel.packages.active', $p) }}">
-                                    @csrf @method('PUT')
-                                    <button type="submit" title="{{ $p->active ? 'Ocultar de la web' : 'Mostrar en la web' }}" aria-label="{{ ($p->active ? 'Ocultar ' : 'Mostrar ').$p->name }}" class="rounded-lg p-2 text-muted hover:bg-elevated hover:text-text">
-                                        @if ($p->active)<x-lucide-eye class="size-5" />@else<x-lucide-eye-off class="size-5" />@endif
-                                    </button>
-                                </form>
-                                <a href="{{ route('panel.packages.edit', $p) }}" aria-label="Editar {{ $p->name }}" class="rounded-lg p-2 text-muted hover:bg-elevated hover:text-text"><x-lucide-pencil class="size-5" /></a>
-                            </div>
+                            </x-panel.catalog-actions>
                         </li>
                     @endforeach
                 </ul>

@@ -18,7 +18,7 @@
                     @if ($showImage)
                         <span class="relative size-14 shrink-0 overflow-hidden rounded-xl border border-border bg-background">
                             @if (! empty($item['image']))
-                                <img src="{{ $item['image'] }}" alt="" loading="lazy" class="absolute inset-0 size-full object-cover">
+                                <img src="{{ \App\Support\Img::src($item['image'], 400) }}" alt="" loading="lazy" decoding="async" class="absolute inset-0 size-full object-cover">
                             @else
                                 <x-lucide-image class="absolute inset-0 m-auto size-5 text-muted" aria-hidden="true" />
                             @endif

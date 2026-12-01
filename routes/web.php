@@ -135,6 +135,8 @@ Route::prefix('panel')->name('panel.')->group(function () {
         Route::post('/servicios', [CatalogController::class, 'saveCategory'])->name('categories.store');
         Route::get('/servicios/{category}', [CatalogController::class, 'categoryForm'])->name('categories.edit');
         Route::put('/servicios/{category}', [CatalogController::class, 'saveCategory'])->name('categories.update');
+        Route::put('/servicios/{category}/visible', [CatalogController::class, 'toggleCategory'])->name('categories.active');
+        Route::delete('/servicios/{category}', [CatalogController::class, 'destroyCategory'])->name('categories.destroy');
         Route::get('/paquetes', [CatalogController::class, 'packages'])->name('packages');
         Route::get('/paquetes/nuevo', [CatalogController::class, 'packageForm'])->name('packages.create');
         Route::post('/paquetes', [CatalogController::class, 'savePackage'])->name('packages.store');
@@ -142,6 +144,7 @@ Route::prefix('panel')->name('panel.')->group(function () {
         Route::put('/paquetes/{package}', [CatalogController::class, 'savePackage'])->name('packages.update');
         Route::put('/paquetes/{package}/destacar', [CatalogController::class, 'toggleFeatured'])->name('packages.featured');
         Route::put('/paquetes/{package}/visible', [CatalogController::class, 'toggleActive'])->name('packages.active');
+        Route::delete('/paquetes/{package}', [CatalogController::class, 'destroyPackage'])->name('packages.destroy');
         Route::get('/extras', [CatalogController::class, 'extras'])->name('extras');
         Route::get('/extras/nuevo', [CatalogController::class, 'extraForm'])->name('extras.create');
         Route::post('/extras', [CatalogController::class, 'saveExtra'])->name('extras.store');

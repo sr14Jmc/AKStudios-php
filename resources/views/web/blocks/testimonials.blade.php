@@ -10,7 +10,7 @@
                         <blockquote class="mt-4 flex-1 font-display text-xl leading-relaxed">“{{ $t->quote }}”</blockquote>
                         <figcaption class="mt-6 flex items-center gap-3 text-sm">
                             @if ($t->image)
-                                <x-web.photo :src="$t->image" :alt="$t->name" class="size-11 shrink-0 rounded-full" />
+                                <x-web.photo :src="$t->image" :alt="$t->name" sizes="44px" class="size-11 shrink-0 rounded-full" />
                             @endif
                             <span><span class="font-semibold">{{ $t->name }}</span><span class="text-muted"> · {{ $t->event }}</span></span>
                         </figcaption>

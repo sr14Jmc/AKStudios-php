@@ -10,7 +10,7 @@
         : [$hero['title'], ''];
 @endphp
 <section class="grain relative isolate flex min-h-[100dvh] items-center overflow-hidden pt-24">
-    <div aria-hidden="true" class="absolute top-1/4 right-[-10%] -z-10 size-[42rem] rounded-full bg-primary/15 blur-[120px]"></div>
+    <div aria-hidden="true" class="absolute top-1/4 right-[-10%] -z-10 size-[42rem] glow-gold"></div>
     <div aria-hidden="true" class="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-background to-transparent"></div>
 
     <div class="mx-auto grid w-full max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[1.2fr_1fr] lg:px-8">
@@ -32,7 +32,9 @@
         <div class="relative mx-auto grid aspect-square w-full max-w-[17rem] place-items-center sm:max-w-sm lg:max-w-md">
             <div aria-hidden="true" class="absolute inset-[8%] rounded-full border border-primary/20"></div>
             <div aria-hidden="true" class="absolute inset-0 rounded-full border border-primary/10"></div>
-            <x-web.aperture-logo loop eager class="animate-float w-[82%] drop-shadow-[0_20px_60px_rgba(229,174,47,.25)]" />
+            {{-- Brillo fijo en vez de drop-shadow: el diafragma se anima y una sombra desenfocada se recalcularía en cada cuadro. --}}
+            <div aria-hidden="true" class="glow-gold-soft absolute inset-[12%] translate-y-[6%]"></div>
+            <x-web.aperture-logo loop eager class="animate-float w-[82%]" />
         </div>
     </div>
 </section>

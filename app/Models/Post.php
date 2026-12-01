@@ -87,10 +87,15 @@ class Post extends Model
         return News::categoryLabel($this->category);
     }
 
-    /** Portada: la elegida o, si no hay, la primera foto de la galería. */
-    public function coverUrl(): ?string
+    /**
+     * Portada: la elegida o, si no hay, la primera foto de la galería.
+     * $thumb: para tarjetas, la versión de 800 px de esa primera foto.
+     */
+    public function coverUrl(bool $thumb = false): ?string
     {
-        return $this->cover ?: $this->photos->first()?->url();
+        $first = $this->photos->first();
+
+        return $this->cover ?: ($thumb ? $first?->thumbUrl() : $first?->url());
     }
 
     /** Resumen para tarjetas y buscadores. */

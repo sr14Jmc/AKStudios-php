@@ -9,6 +9,7 @@
  *   WebP liviano, sin GPS) y las asigna a un servicio, una promoción, un
  *   trabajo nuevo del portafolio o la galería de un trabajo.
  * - ak:backup: respaldo diario de la base, las fotos y la configuración.
+ * - ak:media-variants: copias livianas de las fotos ya subidas (para la web).
  */
 
 use App\Models\Category;
@@ -126,3 +127,31 @@ Artisan::command('ak:backup', function (BackupService $backups) {
 
     return 0;
 })->purpose('Respalda la base, las fotos y la configuración');
+
+/*
+ * Copias livianas (400, 800 y 1200 px) de las fotos de la biblioteca que aún
+ * no las tienen (las subidas antes de esta mejora). No modifica ni borra las
+ * originales; es seguro correrlo varias veces (scripts/publicar.sh lo hace solo).
+ */
+Artisan::command('ak:media-variants', function () {
+    $dir = MediaService::diskDir();
+    $done = 0;
+    $created = 0;
+    foreach (glob($dir.DIRECTORY_SEPARATOR.'*.webp') ?: [] as $path) {
+        $name = basename($path);
+        if (! preg_match('/^[0-9a-f-]{36}\.webp$/', $name)) {
+            continue; // ya es una copia (<id>-800.webp)
+        }
+        $image = @imagecreatefromwebp($path);
+        if (! $image) {
+            $this->warn("No se pudo leer: {$name}");
+
+            continue;
+        }
+        $created += MediaService::writeVariants($image, $dir, $name);
+        $done++;
+    }
+    $this->info("Fotos revisadas: {$done}. Copias livianas nuevas: {$created}.");
+
+    return 0;
+})->purpose('Crea las copias livianas de las fotos de la biblioteca que no las tengan');

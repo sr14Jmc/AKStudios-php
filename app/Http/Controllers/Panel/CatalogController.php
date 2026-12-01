@@ -2,7 +2,8 @@
 
 /**
  * Catálogo en el panel: servicios, paquetes y extras (listas, alta,
- * edición, y en paquetes los atajos "destacar" y "mostrar/ocultar").
+ * edición, atajos "mostrar/ocultar" y "destacar", y eliminar lo que nadie
+ * usó; las reglas están en CatalogService).
  * Los cambios se ven en la web en la siguiente visita.
  */
 
@@ -25,16 +26,37 @@ class CatalogController extends Controller
 
     public function __construct(private CatalogService $catalog) {}
 
-    /** Servicios (todos, también los ocultos). */
+    /** Servicios (todos, también los ocultos), con lo que usa cada uno. */
     public function categories(): View
     {
-        return view('panel.catalog.categories', ['items' => Category::query()->orderBy('sort_order')->get()]);
+        $items = Category::query()->orderBy('sort_order')->get();
+
+        return view('panel.catalog.categories', ['items' => $items, 'usage' => $this->catalog->categoryUsage($items->pluck('id'))]);
     }
 
     /** Alta o edición de un servicio. */
     public function categoryForm(?Category $category = null): View
     {
-        return view('panel.catalog.category-form', ['category' => $category]);
+        return view('panel.catalog.category-form', [
+            'category' => $category,
+            'usage' => $category ? $this->catalog->categoryUsage([$category->id])[$category->id] : null,
+        ]);
+    }
+
+    /** Atajo: mostrar u ocultar un servicio (y sus paquetes) en la web. */
+    public function toggleCategory(Category $category): RedirectResponse
+    {
+        $this->catalog->toggleCategoryActive($category);
+
+        return back()->with('success', $category->active ? "«{$category->name}» ya se ve en la web." : "«{$category->name}» y sus paquetes quedaron ocultos en la web.");
+    }
+
+    /** Elimina un servicio que nadie usó (con sus paquetes). */
+    public function destroyCategory(Category $category): RedirectResponse
+    {
+        $this->catalog->deleteCategory($category);
+
+        return redirect()->route('panel.categories')->with('success', "Servicio «{$category->name}» eliminado.");
     }
 
     /** Guarda un servicio. */
@@ -48,9 +70,12 @@ class CatalogController extends Controller
     /** Paquetes agrupados por servicio. */
     public function packages(): View
     {
+        $packages = Package::query()->orderBy('sort_order')->get();
+
         return view('panel.catalog.packages', [
             'categories' => Category::query()->orderBy('sort_order')->get(),
-            'packages' => Package::query()->orderBy('sort_order')->get(),
+            'packages' => $packages,
+            'usage' => $this->catalog->packageUsage($packages->pluck('id')),
         ]);
     }
 
@@ -60,7 +85,16 @@ class CatalogController extends Controller
         return view('panel.catalog.package-form', [
             'package' => $package,
             'categories' => Category::query()->orderBy('sort_order')->get(),
+            'usage' => $package ? $this->catalog->packageUsage([$package->id])[$package->id] : null,
         ]);
+    }
+
+    /** Elimina un paquete que nadie usó. */
+    public function destroyPackage(Package $package): RedirectResponse
+    {
+        $this->catalog->deletePackage($package);
+
+        return redirect()->route('panel.packages')->with('success', "Paquete «{$package->name}» eliminado.");
     }
 
     /** Guarda un paquete. */
@@ -84,7 +118,7 @@ class CatalogController extends Controller
     {
         $this->catalog->toggleActive($package);
 
-        return back();
+        return back()->with('success', $package->active ? "«{$package->name}» ya se ve en la web." : "«{$package->name}» quedó oculto en la web.");
     }
 
     /** Extras (todos, también los ocultos). */

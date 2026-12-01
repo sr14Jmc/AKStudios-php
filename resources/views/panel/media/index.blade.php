@@ -31,7 +31,7 @@
             <ul class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
                 @foreach ($assets as $a)
                     <li class="group overflow-hidden rounded-xl border border-border bg-surface">
-                        <img src="{{ \App\Services\MediaService::url($a->file_name) }}" alt="{{ $a->alt }}" loading="lazy" class="aspect-square w-full object-cover">
+                        <img src="{{ \App\Support\Img::src(\App\Services\MediaService::url($a->file_name), 400) }}" alt="{{ $a->alt }}" loading="lazy" decoding="async" class="aspect-square w-full object-cover">
                         <div class="flex items-start justify-between gap-2 p-2.5">
                             <div class="min-w-0 text-xs">
                                 <p class="truncate font-medium" title="{{ $a->original_name }}">{{ $a->original_name }}</p>

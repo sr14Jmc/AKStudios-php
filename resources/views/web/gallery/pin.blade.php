@@ -3,7 +3,7 @@
 
 @section('content')
     <section class="grain relative flex min-h-[80dvh] items-center justify-center px-4 pb-16 pt-28">
-        <div aria-hidden="true" class="absolute left-1/2 top-1/3 -z-10 size-[30rem] -translate-x-1/2 rounded-full bg-primary/10 blur-[120px]"></div>
+        <div aria-hidden="true" class="absolute left-1/2 top-1/3 -z-10 size-[30rem] -translate-x-1/2 glow-gold-soft"></div>
         <form method="POST" action="{{ route('gallery.unlock', $token) }}" class="w-full max-w-sm rounded-[var(--radius-card)] border border-border bg-surface p-8 text-center shadow-2xl shadow-black/40"
             x-data="{ sending: false }" @submit="sending = true">
             @csrf

@@ -89,7 +89,7 @@
         @else
             {{-- Aún no hay publicaciones --}}
             <div class="relative overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface px-6 py-16 text-center sm:py-20">
-                <div aria-hidden="true" class="absolute -top-24 left-1/2 -z-0 size-80 -translate-x-1/2 rounded-full bg-primary/10 blur-[90px]"></div>
+                <div aria-hidden="true" class="absolute -top-24 left-1/2 -z-0 size-80 -translate-x-1/2 glow-gold-soft"></div>
                 <div class="relative">
                     <x-lucide-newspaper class="mx-auto size-10 text-primary" aria-hidden="true" />
                     <h2 class="mt-4 font-display text-3xl font-bold">Muy pronto, nuestras historias</h2>

@@ -49,7 +49,7 @@
             return [
                 'url' => route('panel.news.edit', $p),
                 'title' => $p->title,
-                'image' => $p->coverUrl(),
+                'image' => $p->coverUrl(thumb: true),
                 'detail' => $when.$stats,
                 'dimmed' => $state === 'borrador',
                 'badges' => array_values(array_filter([

@@ -10,6 +10,7 @@
 @use('App\Support\Ui')
 @php
     $cover = $post->coverUrl();
+    $coverSet = \App\Support\Img::srcset($cover);
     $photos = $post->photos;
     $video = $post->video();
     $summary = $post->seo_description ?: $post->summary(155);
@@ -72,10 +73,10 @@
         {{-- Portada --}}
         <header class="relative isolate overflow-hidden border-b border-border pt-32 pb-12 sm:pt-40 sm:pb-16">
             @if ($cover)
-                <img src="{{ $cover }}" alt="" fetchpriority="high" class="absolute inset-0 -z-20 size-full object-cover opacity-40">
+                <img src="{{ $cover }}" @if ($coverSet) srcset="{{ $coverSet }}" sizes="100vw" @endif alt="" fetchpriority="high" class="absolute inset-0 -z-20 size-full object-cover opacity-40">
                 <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-t from-background via-background/75 to-background/30"></div>
             @else
-                <div aria-hidden="true" class="absolute -top-40 left-1/2 -z-10 size-[36rem] -translate-x-1/2 rounded-full bg-primary/15 blur-[120px]"></div>
+                <div aria-hidden="true" class="absolute -top-40 left-1/2 -z-10 size-[36rem] -translate-x-1/2 glow-gold"></div>
             @endif
             <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
                 <nav aria-label="Ruta" class="flex flex-wrap items-center gap-2 text-sm text-muted">

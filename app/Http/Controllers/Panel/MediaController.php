@@ -10,6 +10,7 @@ namespace App\Http\Controllers\Panel;
 use App\Http\Controllers\Controller;
 use App\Models\MediaAsset;
 use App\Services\MediaService;
+use App\Support\Img;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,7 +56,7 @@ class MediaController extends Controller
     private static function toArray(MediaAsset $m): array
     {
         return [
-            'id' => $m->id, 'url' => MediaService::url($m->file_name), 'originalName' => $m->original_name,
+            'id' => $m->id, 'url' => MediaService::url($m->file_name), 'thumb' => Img::src(MediaService::url($m->file_name), 400), 'originalName' => $m->original_name,
             'sizeBytes' => $m->size_bytes, 'width' => $m->width, 'height' => $m->height, 'alt' => $m->alt,
         ];
     }

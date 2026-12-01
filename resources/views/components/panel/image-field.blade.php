@@ -55,7 +55,7 @@
                             <li>
                                 <button type="button" @click="value = m.url; library = null" :aria-label="`Elegir ${m.alt || m.originalName}`"
                                     :class="m.url === value ? 'border-primary' : 'border-transparent hover:border-primary/60'" class="block w-full overflow-hidden rounded-xl border-2">
-                                    <img :src="m.url" alt="" loading="lazy" class="aspect-square w-full object-cover">
+                                    <img :src="m.thumb || m.url" alt="" loading="lazy" decoding="async" class="aspect-square w-full object-cover">
                                 </button>
                             </li>
                         </template>

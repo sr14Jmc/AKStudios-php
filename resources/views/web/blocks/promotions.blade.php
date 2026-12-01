@@ -6,7 +6,7 @@
             @foreach ($promos as $i => $promo)
                 <x-web.reveal :delay="$i * 100" class="h-full">
                     <article class="group relative flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-primary/30 bg-surface sm:flex-row">
-                        <x-web.photo :src="$promo->image" :alt="$promo->title" tone="from-primary/40 via-amber-900/30 to-stone-950" class="aspect-[16/9] shrink-0 sm:aspect-auto sm:w-2/5" />
+                        <x-web.photo :src="$promo->image" :alt="$promo->title" sizes="(min-width: 768px) 20vw, (min-width: 640px) 40vw, 100vw" tone="from-primary/40 via-amber-900/30 to-stone-950" class="aspect-[16/9] shrink-0 sm:aspect-auto sm:w-2/5" />
                         <div class="relative flex flex-1 flex-col p-6 sm:p-8">
                             <x-lucide-sparkles aria-hidden="true" class="absolute top-5 right-5 size-6 text-primary/40" />
                             <span class="mb-3 w-fit rounded-full bg-primary/15 px-3 py-1 text-xs font-semibold text-primary">Promoción</span>

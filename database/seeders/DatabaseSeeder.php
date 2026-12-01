@@ -3,7 +3,8 @@
 /**
  * Carga inicial de la base. Es seguro correrla en cada despliegue: no pisa
  * lo que el estudio cambió desde el panel.
- * - Catálogo (servicios, paquetes, extras): solo si no hay servicios.
+ * - Catálogo (servicios, paquetes, extras): una sola vez y solo si no hay
+ *   servicios (así, si el estudio elimina servicios, no vuelven solos).
  * - Promociones y portafolio iniciales: una sola vez (queda una marca en
  *   studio_settings; si luego se borran, no vuelven).
  * - Usuario de prueba: solo en la PC (APP_ENV=local) y si no hay usuarios.
@@ -41,7 +42,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         DB::transaction(function () {
-            $this->seedCatalog();
+            $this->once('seed:catalog-v1', fn () => $this->seedCatalog());
             $this->once('seed:content-v1', fn () => $this->seedPromotions());
             $this->once('seed:portfolio-v1', fn () => $this->seedPortfolio());
             $this->seedDevAdmin();

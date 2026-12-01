@@ -39,8 +39,11 @@
         <meta name="robots" content="noindex, nofollow">
     @endisset
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
-    <link rel="icon" href="{{ asset('icon.png') }}" type="image/png">
+    <link rel="icon" href="{{ asset('icon-192.png') }}" type="image/png" sizes="192x192">
     <link rel="apple-touch-icon" href="{{ asset('apple-icon.png') }}">
+    @foreach (\App\Support\Fonts::preloads() as $font)
+        <link rel="preload" href="{{ $font }}" as="font" type="font/woff2" crossorigin>
+    @endforeach
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('head')
 </head>
@@ -49,7 +52,7 @@
 
     <header x-data="{ open: false, scrolled: false }" x-init="scrolled = window.scrollY > 24" @scroll.window="scrolled = window.scrollY > 24"
         x-effect="document.body.style.overflow = open ? 'hidden' : ''"
-        :class="scrolled || open ? 'border-b border-border bg-background/85 backdrop-blur-xl' : 'bg-transparent'"
+        :class="scrolled || open ? 'border-b border-border bg-background/95 lg:bg-background/85 lg:backdrop-blur-xl' : 'bg-transparent'"
         class="fixed inset-x-0 top-0 z-50 transition-all duration-300">
         <div class="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
             <a href="/" aria-label="Inicio — AK JhamilMc Studios">

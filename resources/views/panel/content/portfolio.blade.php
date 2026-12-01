@@ -16,7 +16,7 @@
         'url' => route('panel.portfolio.edit', $p),
         'title' => $p->title,
         'detail' => $p->category.' · '.$p->photos->count().' '.($p->photos->count() === 1 ? 'foto' : 'fotos').' en su galería · '.($shape[$p->shape] ?? $p->shape).' · orden '.$p->sort_order,
-        'image' => $p->coverUrl(),
+        'image' => $p->coverUrl(thumb: true),
         'dimmed' => ! $p->active,
         'badges' => ! $p->active ? [['Oculto', 'muted']] : ($p->on_home ? [['En el inicio', 'gold']] : []),
     ])->all()" />

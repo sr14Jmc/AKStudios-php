@@ -47,14 +47,17 @@ class PortfolioItem extends Model
         return $this->hasMany(PortfolioPhoto::class, 'portfolio_item_id')->orderBy('sort_order')->orderBy('created_at');
     }
 
-    /** Portada: la foto elegida o, si no hay, la primera de su galería. */
-    public function coverUrl(): ?string
+    /**
+     * Portada: la foto elegida o, si no hay, la primera de su galería.
+     * $thumb: para tarjetas, la versión de 800 px de esa primera foto.
+     */
+    public function coverUrl(bool $thumb = false): ?string
     {
         if ($this->image) {
             return $this->image;
         }
         $first = $this->relationLoaded('photos') ? $this->photos->first() : $this->photos()->first();
 
-        return $first?->url();
+        return $thumb ? $first?->thumbUrl() : $first?->url();
     }
 }
