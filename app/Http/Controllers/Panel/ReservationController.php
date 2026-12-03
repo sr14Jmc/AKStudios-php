@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Reservas en el panel: lista con filtro por estado, detalle con precio
+ * Reservas en el panel: lista con filtro por estado, contratación directa
+ * (sin cotización), detalle con precio
  * acordado, pagos, cambio de estado e historial. Confirmar una reserva es
  * una decisión del equipo.
  */
@@ -12,8 +13,12 @@ use App\Domain\CalendarDate;
 use App\Domain\Money;
 use App\Domain\RequestStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Panel\DirectReservationForm;
 use App\Http\Requests\Panel\PaymentForm;
 use App\Http\Requests\Panel\PricingForm;
+use App\Models\Category;
+use App\Models\Client;
+use App\Models\Package;
 use App\Models\PaymentMovement;
 use App\Models\ReservationRequest;
 use App\Services\DeliveryService;
@@ -40,6 +45,32 @@ class ReservationController extends Controller
             'status' => $status,
             'reservations' => ReservationRequest::query()->when($status, fn ($q) => $q->where('status', $status))->latest()->limit(200)->get(),
         ]);
+    }
+
+    /**
+     * Contratación directa: cliente, servicio, fecha, precio y adelanto en un
+     * solo paso. Acepta ?cliente=<id> para empezar con ese cliente.
+     */
+    public function create(Request $request): View
+    {
+        $client = $request->query('cliente') ? Client::query()->find($request->query('cliente')) : null;
+
+        return view('panel.reservations.create', [
+            'client' => $client,
+            'categories' => Category::query()->orderByDesc('active')->orderBy('sort_order')->get(['id', 'name', 'active']),
+            // Primero los publicados; también se pueden registrar los ocultos en la web.
+            'packages' => Package::query()->orderByDesc('active')->orderBy('sort_order')->get(['id', 'category_id', 'name', 'price_cents', 'active']),
+            'today' => CalendarDate::today(now()),
+            'idempotencyKey' => old('idempotencyKey', (string) Str::uuid()),
+        ]);
+    }
+
+    /** Registra la contratación y abre la reserva creada. */
+    public function store(DirectReservationForm $form, ReservationService $reservations): RedirectResponse
+    {
+        $reservation = $reservations->createDirect($form->payload(), $form->user());
+
+        return redirect()->route('panel.reservations.show', $reservation)->with('success', 'Contratación registrada.');
     }
 
     /** Detalle de una reserva. */

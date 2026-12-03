@@ -2,7 +2,11 @@
 @extends('layouts.panel', ['title' => 'Reservas'])
 
 @section('content')
-    <x-panel.page-title title="Reservas" description="Solicitudes de fecha. Una solicitud no está confirmada hasta que tú la confirmes." />
+    <x-panel.page-title title="Reservas" description="Solicitudes de fecha. Una solicitud no está confirmada hasta que tú la confirmes.">
+        <x-slot:actions>
+            <a href="{{ route('panel.reservations.create') }}" class="{{ \App\Support\Ui::panelButton() }}"><x-lucide-calendar-check class="size-4" aria-hidden="true" /> Registrar contratación</a>
+        </x-slot:actions>
+    </x-panel.page-title>
     <x-panel.status-filter :url="route('panel.reservations')" :statuses="array_keys(\App\Domain\RequestStatus::RESERVATION_LABELS)" :current="$status" />
     <x-panel.request-list empty="No hay reservas con este filtro" :rows="$reservations->map(fn ($r) => [
         'url' => route('panel.reservations.show', $r),

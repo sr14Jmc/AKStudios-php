@@ -115,6 +115,8 @@ Route::prefix('panel')->name('panel.')->group(function () {
         Route::get('/pagos/{payment}/constancia', [DocumentController::class, 'receipt'])->name('payments.receipt');
 
         Route::get('/reservas', [ReservationController::class, 'index'])->name('reservations');
+        Route::get('/reservas/nueva', [ReservationController::class, 'create'])->name('reservations.create');
+        Route::post('/reservas', [ReservationController::class, 'store'])->name('reservations.store');
         Route::get('/reservas/{reservation}', [ReservationController::class, 'show'])->name('reservations.show');
         Route::put('/reservas/{reservation}/estado', [ReservationController::class, 'status'])->name('reservations.status');
         Route::put('/reservas/{reservation}/precio', [ReservationController::class, 'pricing'])->name('reservations.pricing');

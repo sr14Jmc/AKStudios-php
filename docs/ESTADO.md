@@ -116,6 +116,21 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
   app (antes el reloj real; las pruebas habrían fallado solas con el tiempo).
 - 157 pruebas.
 
+### Hecho — Contratación directa en el panel (3 dic 2026)
+
+- Panel → Reservas → «Registrar contratación» (también en la ficha del
+  cliente y en Clientes): para quien contrata por WhatsApp, por teléfono o
+  en el estudio, sin pasar por una cotización. Una sola pantalla: cliente
+  (del directorio o nuevo), servicio y paquete (opcional; propone su
+  precio), fecha, precio acordado, adelanto recibido (fecha, medio, n.º de
+  operación) y estado (Confirmada / Pendiente). Muestra en vivo cuánto falta.
+- `ReservationService::createDirect` crea ficha, reserva (con su precio
+  congelado) y el pago del adelanto en una sola transacción; el primer pago
+  asigna el código Cliente AK. Respeta los cupos del calendario salvo
+  «Registrar aunque el día esté lleno, bloqueado o ya haya pasado»
+  (contratos antiguos). Clave contra doble envío.
+- 162 pruebas (`DirectReservationTest`).
+
 ### Pendiente de las entregas
 
 - El dueño escribe los `R2_*` (llave `ak-web-descargas`) en el `.env` del

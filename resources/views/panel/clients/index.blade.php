@@ -9,6 +9,7 @@
 @section('content')
     <x-panel.page-title title="Clientes" description="Una ficha por persona con todas sus cotizaciones, reservas y pagos.">
         <x-slot:actions>
+            <a href="{{ route('panel.reservations.create') }}" class="{{ \App\Support\Ui::panelButton('outline') }}"><x-lucide-calendar-check class="size-4" aria-hidden="true" /> Registrar contratación</a>
             <a href="{{ route('panel.clients.create') }}" class="{{ \App\Support\Ui::panelButton() }}"><x-lucide-plus class="size-4" aria-hidden="true" /> Nuevo cliente</a>
         </x-slot:actions>
     </x-panel.page-title>

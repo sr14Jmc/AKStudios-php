@@ -13,6 +13,7 @@
         <x-slot:back><x-panel.back-link :href="route('panel.clients')">Clientes</x-panel.back-link></x-slot:back>
         <x-slot:actions>
             <a href="{{ \App\Domain\Contact::whatsappUrl($client->phone, 'Hola '.explode(' ', $client->full_name)[0].', te escribimos de AK JhamilMc Studios.') }}" target="_blank" rel="noopener noreferrer" class="{{ Ui::panelButton() }}"><x-lucide-message-circle class="size-4" aria-hidden="true" /> WhatsApp</a>
+            <a href="{{ route('panel.reservations.create', ['cliente' => $client->id]) }}" class="{{ Ui::panelButton('outline') }}"><x-lucide-calendar-check class="size-4" aria-hidden="true" /> Registrar contratación</a>
             <a href="{{ route('panel.quotes.create', ['cliente' => $client->id]) }}" class="{{ Ui::panelButton('outline') }}"><x-lucide-file-plus class="size-4" aria-hidden="true" /> Cotizar</a>
             <a href="{{ route('panel.clients.edit', $client) }}" class="{{ Ui::panelButton('outline') }}"><x-lucide-pencil class="size-4" aria-hidden="true" /> Editar</a>
         </x-slot:actions>
@@ -44,7 +45,7 @@
         <div class="min-w-0 space-y-6">
             <x-panel.card title="Reservas">
                 @if ($reservations->isEmpty())
-                    <p class="text-sm text-muted">Sin reservas todavía.</p>
+                    <p class="text-sm text-muted">Sin reservas todavía. Si ya contrató, usa <a href="{{ route('panel.reservations.create', ['cliente' => $client->id]) }}" class="text-primary hover:underline">Registrar contratación</a>.</p>
                 @else
                     <ul class="divide-y divide-border">
                         @foreach ($reservations as $r)

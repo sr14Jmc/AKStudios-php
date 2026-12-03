@@ -9,7 +9,8 @@
  * Código público AK-AAMMDD-NNN (formato del sistema V4) con la fecha de
  * registro en Lima.
  *
- * En el panel: cambio de estado con historial.
+ * En el panel: cambio de estado con historial y la contratación directa
+ * (reserva + precio + adelanto en un paso, sin cotización).
  *
  * Traslado de `createReservationRequest`, `lookupReservation` y
  * `changeReservationStatus` de `reservations.service.ts`.
@@ -17,10 +18,12 @@
 
 namespace App\Services;
 
+use App\Domain\Money;
 use App\Domain\RequestStatus;
 use App\Domain\Vouchers;
 use App\Exceptions\RequestRejected;
 use App\Models\Category;
+use App\Models\Client;
 use App\Models\Package;
 use App\Models\ReservationRequest;
 use App\Models\User;
@@ -34,6 +37,7 @@ class ReservationService
         private RequestService $requests,
         private ClientService $clients,
         private VoucherService $vouchers,
+        private PaymentService $payments,
     ) {}
 
     /**
@@ -108,6 +112,124 @@ class ReservationService
 
             return ['code' => $existing->code, 'status' => $existing->status, 'duplicate' => true];
         }
+    }
+
+    /**
+     * Contratación directa desde el panel: crea la ficha del cliente si es
+     * nuevo, la reserva con su precio acordado y, si hubo adelanto, su pago;
+     * todo en una sola operación (si algo falla, no queda nada a medias).
+     *
+     * - El precio lo escribe el equipo (es lo que se pactó con el cliente).
+     * - El adelanto esperado es lo que pagó; si aún no pagó, el % del paquete
+     *   (o 50 %).
+     * - La fecha respeta los cupos del calendario, salvo que el equipo marque
+     *   "registrar igual" (p. ej. un contrato de un evento ya realizado).
+     *
+     * @param  array<string, mixed>  $data  datos validados (DirectReservationForm)
+     *
+     * @throws RequestRejected
+     */
+    public function createDirect(array $data, User $user): ReservationRequest
+    {
+        $key = $data['idempotencyKey'] ?? null;
+        if ($key && ($existing = ReservationRequest::query()->where('idempotency_key', $key)->first())) {
+            return $existing; // mismo envío repetido (doble clic)
+        }
+        $service = Category::query()->find($data['serviceId']);
+        if (! $service) {
+            throw new RequestRejected('VALIDATION_ERROR', 422, 'Revisa los datos marcados.', ['serviceId' => 'Servicio no válido']);
+        }
+        // El equipo también puede registrar paquetes ocultos en la web.
+        $package = $data['packageId'] ? Package::query()->whereKey($data['packageId'])->where('category_id', $service->id)->first() : null;
+        if ($data['packageId'] && ! $package) {
+            throw new RequestRejected('VALIDATION_ERROR', 422, 'Revisa los datos marcados.', ['packageId' => 'Ese paquete no es de este servicio']);
+        }
+        $total = $data['totalCents'];
+        $paid = $data['depositCents'];
+        if ($paid > $total) {
+            throw new RequestRejected('VALIDATION_ERROR', 422, 'El adelanto no puede ser mayor que el precio acordado.', ['deposit' => 'Mayor que el precio acordado']);
+        }
+        $percent = $paid > 0 ? (int) round($paid * 100 / $total) : ($package?->deposit_percent ?? 50);
+        $deposit = $paid > 0 ? $paid : Money::of($total)->percentOf($percent)->cents;
+        $date = $data['eventDate'];
+        $override = (bool) $data['overrideAvailability'];
+
+        return DB::transaction(function () use ($data, $user, $service, $package, $total, $paid, $percent, $deposit, $date, $override, $key) {
+            $this->requests->lockDay($date);
+            if (! $override) {
+                $this->availability->assertDateForStaff($date);
+            }
+            $contact = $this->directContact($data);
+            $today = $this->availability->today();
+            $packageName = $package?->name ?? $data['detail'];
+            $reservation = ReservationRequest::query()->create([
+                'code' => RequestStatus::reservationCode($today, $this->requests->nextSequence("RES-{$today}")),
+                'status' => $data['status'],
+                'service_id' => $service->id,
+                'service_name' => $service->name,
+                'package_id' => $package?->id,
+                'package_name' => $packageName,
+                'event_date' => $date,
+                'start_time' => $data['startTime'],
+                'location' => $data['location'],
+                'notes' => $data['notes'],
+                'client_name' => $contact['fullName'],
+                'client_phone' => $contact['phone'],
+                'client_email' => $contact['email'],
+                'client_id' => $contact['clientId'],
+                'idempotency_key' => $key,
+                'pricing' => [
+                    'packageName' => $packageName,
+                    'basePriceCents' => $total,
+                    'extras' => [],
+                    'discountCents' => 0,
+                    'surchargeCents' => 0,
+                    'totalCents' => $total,
+                    'depositPercent' => $percent,
+                    'depositCents' => $deposit,
+                    'note' => $package && $data['detail'] ? $data['detail'] : null,
+                ],
+            ]);
+            $this->requests->recordEvent('reservation', $reservation->id, null, $data['status'],
+                'Contratación registrada en el panel. Precio acordado: '.Money::of($total)->format().'.'.($override ? ' Fecha registrada sin revisar cupos.' : ''), $user->id);
+
+            if ($paid > 0) {
+                $this->payments->create($reservation, [
+                    'kind' => 'pago',
+                    'amountCents' => $paid,
+                    'paidOn' => $data['paidOn'],
+                    'method' => $data['method'],
+                    'operationNumber' => $data['operationNumber'],
+                    'note' => $paid >= $total ? 'Pago total' : 'Adelanto',
+                    'idempotencyKey' => null,
+                ], $user);
+            }
+
+            return $reservation;
+        });
+    }
+
+    /**
+     * Contacto de una contratación directa: el de la ficha elegida o el
+     * escrito (reutiliza la ficha si ese WhatsApp ya existe).
+     *
+     * @return array{clientId: string, fullName: string, phone: string, email: ?string}
+     *
+     * @throws RequestRejected
+     */
+    private function directContact(array $data): array
+    {
+        if ($data['clientId']) {
+            $client = Client::query()->find($data['clientId']);
+            if (! $client) {
+                throw new RequestRejected('NOT_FOUND', 404, 'El cliente ya no existe.', ['clientId' => 'Elige otro cliente']);
+            }
+
+            return ['clientId' => $client->id, 'fullName' => $client->full_name, 'phone' => $client->phone, 'email' => $client->email];
+        }
+        $contact = ['fullName' => $data['fullName'], 'phone' => $data['phone'], 'email' => $data['email']];
+
+        return $contact + ['clientId' => $this->clients->ensureForContact($contact)];
     }
 
     /**

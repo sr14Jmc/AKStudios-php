@@ -2,7 +2,8 @@
  * Componentes Alpine del panel:
  * - convertForm: vista previa del total al convertir una cotización en reserva;
  * - staffQuoteBuilder: armador de cotizaciones con 1 a 4 alternativas,
- *   búsqueda de clientes y total en vivo.
+ *   búsqueda de clientes y total en vivo;
+ * - directReservation: registrar una contratación directa con saldo en vivo.
  *
  * Los totales que se muestran aquí son una vista previa con la misma regla
  * que Domain\Pricing; el servidor recalcula todo con el catálogo y es la
@@ -110,25 +111,7 @@ function staffQuoteBuilder(config) {
         money,
 
         init() {
-            // Búsqueda de clientes con una pequeña espera mientras se escribe.
-            let timer;
-            this.$watch('query', (q) => {
-                clearTimeout(timer);
-                this.searched = false;
-                if (q.trim().length < 2) {
-                    this.hits = [];
-                    return;
-                }
-                timer = setTimeout(async () => {
-                    try {
-                        const res = await fetch(`${config.searchUrl}?q=${encodeURIComponent(q.trim())}`, { headers: { Accept: 'application/json' } });
-                        this.hits = res.ok ? await res.json() : [];
-                    } catch {
-                        this.hits = [];
-                    }
-                    this.searched = true;
-                }, 300);
-            });
+            watchClientSearch(this, config.searchUrl);
         },
 
         /** Error del servidor de un campo de la alternativa i (p. ej. "options.1.packageId"). */
@@ -339,6 +322,76 @@ function galleryUploader(config) {
     };
 }
 
+/**
+ * Búsqueda de clientes con una pequeña espera mientras se escribe: llena
+ * `hits` y `searched` del componente según su `query`.
+ */
+function watchClientSearch(component, searchUrl) {
+    let timer;
+    component.$watch('query', (q) => {
+        clearTimeout(timer);
+        component.searched = false;
+        if (q.trim().length < 2) {
+            component.hits = [];
+            return;
+        }
+        timer = setTimeout(async () => {
+            try {
+                const res = await fetch(`${searchUrl}?q=${encodeURIComponent(q.trim())}`, { headers: { Accept: 'application/json' } });
+                component.hits = res.ok ? await res.json() : [];
+            } catch {
+                component.hits = [];
+            }
+            component.searched = true;
+        }, 300);
+    });
+}
+
+/**
+ * "Registrar contratación": cliente (búsqueda o nuevo), paquetes del
+ * servicio elegido (al elegir uno, propone su precio) y el saldo en vivo
+ * (precio acordado − adelanto). El servidor vuelve a validar todo.
+ */
+function directReservation(config) {
+    const old = config.old ?? {};
+    return {
+        packages: config.packages,
+        mode: old.clientMode ?? 'buscar',
+        client: config.client,
+        query: '',
+        hits: [],
+        searched: false,
+        serviceId: old.serviceId ?? '',
+        packageId: old.packageId ?? '',
+        total: old.total ?? '',
+        deposit: old.deposit ?? '',
+        status: old.status ?? 'confirmada',
+        override: Boolean(old.override),
+        money,
+
+        init() {
+            watchClientSearch(this, config.searchUrl);
+        },
+        get servicePackages() {
+            return this.packages.filter((p) => p.categoryId === this.serviceId);
+        },
+        /** Al elegir un paquete se propone su precio (se puede cambiar). */
+        choosePackage() {
+            const p = this.packages.find((x) => x.id === this.packageId);
+            if (p) this.total = (p.priceCents / 100).toFixed(2).replace(/\.00$/, '');
+        },
+        get totalCents() {
+            return parseSoles(this.total);
+        },
+        get paidCents() {
+            return parseSoles(this.deposit) ?? 0;
+        },
+        get balance() {
+            return (this.totalCents ?? 0) - this.paidCents;
+        },
+    };
+}
+
 /** Registra los componentes en Alpine (antes de Alpine.start()). */
 export function registerPanelComponents(Alpine) {
     Alpine.data('galleryUploader', galleryUploader);
@@ -347,4 +400,5 @@ export function registerPanelComponents(Alpine) {
     Alpine.data('mediaUploader', mediaUploader);
     Alpine.data('convertForm', convertForm);
     Alpine.data('staffQuoteBuilder', staffQuoteBuilder);
+    Alpine.data('directReservation', directReservation);
 }
