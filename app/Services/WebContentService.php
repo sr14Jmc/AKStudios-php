@@ -105,7 +105,7 @@ class WebContentService
     public function promotions(): Collection
     {
         return $this->once('promotions', function () {
-            $today = CalendarDate::today();
+            $today = CalendarDate::today(now());
 
             return Promotion::query()->where('status', 'publicada')
                 ->where('starts_on', '<=', $today)->where('ends_on', '>=', $today)

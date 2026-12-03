@@ -30,6 +30,7 @@ use App\Http\Controllers\Web\GalleryController as ClientGalleryController;
 use App\Http\Controllers\Web\NewsController as WebNewsController;
 use App\Http\Controllers\Web\PageController;
 use App\Http\Controllers\Web\PortfolioController;
+use App\Http\Controllers\Web\PromotionController;
 use App\Http\Controllers\Web\RequestController;
 use App\Http\Controllers\Web\SitemapController;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +39,8 @@ Route::get('/', [PageController::class, 'home'])->name('home');
 Route::get('/servicios', [PageController::class, 'inner'])->defaults('page', 'servicios')->name('services');
 Route::get('/portafolio', [PageController::class, 'inner'])->defaults('page', 'portafolio')->name('portfolio');
 Route::get('/portafolio/{slug}', [PortfolioController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('portfolio.show');
+// Página de cada promoción (para compartir en redes); el título en la dirección es decorativo.
+Route::get('/promociones/{promotion}/{slug?}', [PromotionController::class, 'show'])->whereUuid('promotion')->where('slug', '[a-z0-9-]*')->name('promotion');
 // Direcciones de las sesiones del WordPress (/galerias/<sesión>).
 Route::get('/galerias/{slug?}', [PortfolioController::class, 'legacy'])->where('slug', '[A-Za-z0-9%-]+');
 Route::get('/nuestra-historia', [PageController::class, 'inner'])->defaults('page', 'historia')->name('story');

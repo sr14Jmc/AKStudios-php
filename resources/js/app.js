@@ -12,6 +12,7 @@ import { registerNews } from './news';
 import { registerPortfolio } from './portfolio';
 import { registerPanelComponents } from './panel';
 import { registerRequestForms } from './requests';
+import { registerShare } from './share';
 
 window.Alpine = Alpine;
 Alpine.plugin(collapse);
@@ -20,6 +21,7 @@ registerPanelComponents(Alpine);
 registerGallery(Alpine);
 registerPortfolio(Alpine);
 registerNews(Alpine);
+registerShare(Alpine);
 
 /** Marca como visibles los bloques .reveal cuando entran en pantalla (una sola vez). */
 function initReveal() {

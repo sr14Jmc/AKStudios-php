@@ -97,6 +97,25 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
   enlace externo o una galería nueva).
 - 156 pruebas.
 
+### Hecho — Compartir promociones en redes (3 dic 2026)
+
+- Cada promoción tiene su página (`/promociones/<id>/<titulo>`) con su foto
+  (1200 px), título, descripción, vigencia, precio y botón. Al compartir el
+  enlace, WhatsApp/Facebook muestran esa foto y ese título (og:image,
+  og:title, og:url; `twitter:card`).
+- Botones (`components/web/share` + `resources/js/share.js`): WhatsApp,
+  Facebook, X, Telegram, correo, copiar enlace y «Más…» (menú del celular:
+  Instagram, TikTok, Messenger…). En las tarjetas del inicio, un botón
+  «Compartir» abre esas opciones; el título lleva a la página.
+- Panel → Promociones → la promoción: tarjeta «Compartir en redes» con el
+  enlace, los mismos botones y si está visible o no.
+- Terminada, pausada o en borrador: «Esta promoción ya terminó» (404) con
+  las vigentes; el equipo la ve como vista previa. Las vigentes van al
+  sitemap.
+- Corregido: las fechas de vigencia y las firmas de R2 usan el reloj de la
+  app (antes el reloj real; las pruebas habrían fallado solas con el tiempo).
+- 157 pruebas.
+
 ### Pendiente de las entregas
 
 - El dueño escribe los `R2_*` (llave `ak-web-descargas`) en el `.env` del

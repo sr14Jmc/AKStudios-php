@@ -154,7 +154,7 @@ class DeliveryService
 
         return $this->signer()->presign('GET', $c['endpoint'], '/'.$c['bucket'].'/'.$file['key'], self::LINK_HOURS * 3600, [
             'response-content-disposition' => self::disposition(basename($file['name'])),
-        ]);
+        ], now()->getTimestamp());
     }
 
     /**
@@ -223,7 +223,7 @@ class DeliveryService
         do {
             $query = ['list-type' => '2', 'prefix' => $prefix] + ($token ? ['continuation-token' => $token] : []);
             try {
-                $response = Http::withHeaders($this->signer()->headers('GET', $c['endpoint'], $path, $query))
+                $response = Http::withHeaders($this->signer()->headers('GET', $c['endpoint'], $path, $query, time: now()->getTimestamp()))
                     ->timeout(15)->get($c['endpoint'].S3Signer::encodePath($path).'?'.S3Signer::canonicalQuery($query));
             } catch (\Throwable $e) {
                 report($e);

@@ -1,4 +1,4 @@
-{{-- Promoción nueva o editada: contenido, botón, fechas, estado y precio opcional. Traslado de PromotionForm.tsx. --}}
+{{-- Promoción nueva o editada: contenido, botón, fechas, estado, precio opcional y su enlace para compartir en redes. Traslado de PromotionForm.tsx. --}}
 @extends('layouts.panel', ['title' => $promotion ? $promotion->title : 'Nueva promoción'])
 @use('App\Support\Ui')
 @use('App\Domain\Money')
@@ -45,6 +45,21 @@
                     <x-panel.check name="datesConfirmed" label="Mostrar «Válido hasta…» en la web" hint="Márcalo solo si la fecha final es definitiva." :checked="$p?->dates_confirmed ?? false" />
                 </div>
             </x-panel.card>
+            @if ($p)
+                {{-- Enlace propio de la promoción: al compartirlo se ve con su foto y su título. --}}
+                <x-panel.card title="Compartir en redes">
+                    <div class="space-y-3 text-sm">
+                        @if ($p->isLive())
+                            <p class="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-2.5 py-1 text-xs font-semibold text-success"><x-lucide-eye class="size-3.5" aria-hidden="true" /> Visible en la web</p>
+                        @else
+                            <p class="rounded-xl border border-warning/40 bg-warning/10 p-3 text-xs">Aún no se ve en la web (borrador o fuera de sus fechas): quien abra el enlace verá «ya terminó». Tú la ves como vista previa.</p>
+                        @endif
+                        <p class="select-all break-all font-mono text-xs text-muted">{{ $p->url() }}</p>
+                        <x-web.share :url="$p->url()" :title="$p->title" :text="'✨ '.$p->title.' — '.\Illuminate\Support\Str::limit(trim((string) $p->description), 110)" />
+                        <a href="{{ $p->url() }}" target="_blank" rel="noopener" class="{{ Ui::panelButton('outline', 'w-full') }}"><x-lucide-external-link class="size-4" aria-hidden="true" /> Ver la página de la promoción</a>
+                    </div>
+                </x-panel.card>
+            @endif
             <x-panel.card title="Precio (opcional)">
                 <div class="space-y-5">
                     <x-panel.field label="Precio de la promoción (S/)" name="price" inputmode="decimal" :value="$p?->price_cents !== null && $p ? Money::toInput($p->price_cents) : ''" />

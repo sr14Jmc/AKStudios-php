@@ -48,6 +48,45 @@ class PanelContentTest extends TestCase
         $this->assertModelMissing($p);
     }
 
+    public function test_promocion_con_pagina_para_compartir_en_redes(): void
+    {
+        $this->post('/panel/promociones', ['title' => 'Navidad en familia', 'description' => 'Sesión navideña con decorado.', 'status' => 'publicada', 'startsOn' => '2026-11-25',
+            'endsOn' => '2026-12-24', 'price' => '199', 'ctaLabel' => 'Reservar', 'ctaHref' => '/reservar-sesion', 'sortOrder' => '1', 'image' => '/images/portafolio/p1.webp']);
+        $p = Promotion::query()->where('title', 'Navidad en familia')->sole();
+        $url = $p->url();
+        $this->assertSame("http://localhost/promociones/{$p->id}/navidad-en-familia", $url);
+
+        // En el panel: el enlace listo para compartir.
+        $this->get("/panel/promociones/{$p->id}")->assertSee('Compartir en redes')->assertSee('Visible en la web')->assertSee($url);
+        // En el inicio: el título lleva a su página y está el botón Compartir.
+        $this->get('/')->assertSee($url)->assertSee('Compartir');
+
+        // Su página: vista previa para redes (foto liviana de 1200 px) y botones.
+        auth()->logout();
+        $this->get($url)->assertOk()
+            ->assertSee('<meta property="og:title" content="Navidad en familia · AK Studios">', false)
+            ->assertSee('<meta property="og:image" content="http://localhost/images/portafolio/p1-1200.webp">', false)
+            ->assertSee('<meta property="og:url" content="'.$url.'">', false)
+            ->assertSee('Precio: S/ 199.', false)
+            ->assertSee('https://wa.me/?text='.rawurlencode('✨ Navidad en familia — Sesión navideña con decorado. Precio: S/ 199.'."\n".$url), false)
+            ->assertSee('https://www.facebook.com/sharer/sharer.php?u='.rawurlencode($url), false)
+            ->assertSee('https://x.com/intent/post?text=', false)->assertSee('https://t.me/share/url?url=', false)->assertSee('mailto:?subject=', false);
+        $this->get("/promociones/{$p->id}")->assertOk(); // sin el título en la dirección también abre
+        $this->get('/sitemap.xml')->assertSee($url, false);
+
+        // Pausada o vencida: «ya terminó» (404) para el público; vista previa para el equipo.
+        $p->update(['status' => 'pausada']);
+        $this->get($url)->assertNotFound()->assertSee('Esta promoción ya terminó');
+        $this->actingAs(User::factory()->create());
+        $this->get($url)->assertOk()->assertSee('Vista previa')->assertSee('noindex', false);
+        $this->get("/panel/promociones/{$p->id}")->assertSee('Aún no se ve en la web');
+        auth()->logout();
+        $p->update(['status' => 'publicada']);
+        $this->travelTo(new \DateTimeImmutable('2026-12-25 09:00:00', new \DateTimeZone('America/Lima')));
+        $this->get($url)->assertNotFound();
+        $this->get('/promociones/01a00000-0000-7000-8000-000000000000/nada')->assertNotFound()->assertSee('Esta promoción ya terminó');
+    }
+
     public function test_testimonios_y_portafolio(): void
     {
         $this->post('/panel/testimonios', ['name' => 'María G.', 'event' => 'Sesión familiar', 'quote' => 'Nos encantó todo, súper recomendados.', 'active' => '1', 'sortOrder' => '1'])
