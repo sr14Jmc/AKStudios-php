@@ -147,7 +147,7 @@ class NewsService
     {
         $dir = $this->dir($post->id);
         $post->delete();
-        foreach (glob($dir.DIRECTORY_SEPARATOR.'*.webp') ?: [] as $file) {
+        foreach (glob($dir.DIRECTORY_SEPARATOR.'*') ?: [] as $file) {
             @unlink($file);
         }
         @rmdir($dir);
@@ -436,5 +436,6 @@ class NewsService
         $dir = $this->dir($postId);
         @unlink($dir.DIRECTORY_SEPARATOR.$photoId.'.webp');
         @unlink($dir.DIRECTORY_SEPARATOR.$photoId.'-sm.webp');
+        @unlink($dir.DIRECTORY_SEPARATOR.$photoId.'-og.jpg');
     }
 }

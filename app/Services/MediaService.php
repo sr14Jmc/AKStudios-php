@@ -191,6 +191,7 @@ class MediaService
     private function unlinkFiles(string $fileName): void
     {
         @unlink($this->dir().DIRECTORY_SEPARATOR.$fileName);
+        @unlink($this->dir().DIRECTORY_SEPARATOR.preg_replace('/\.webp$/', '-og.jpg', $fileName)); // imagen para redes
         foreach (self::VARIANT_WIDTHS as $width) {
             @unlink($this->dir().DIRECTORY_SEPARATOR.self::variantName($fileName, $width));
         }

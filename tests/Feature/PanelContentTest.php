@@ -61,11 +61,11 @@ class PanelContentTest extends TestCase
         // En el inicio: el título lleva a su página y está el botón Compartir.
         $this->get('/')->assertSee($url)->assertSee('Compartir');
 
-        // Su página: vista previa para redes (foto liviana de 1200 px) y botones.
+        // Su página: vista previa para redes (JPG de 1200 px: algunas redes no muestran WebP) y botones.
         auth()->logout();
         $this->get($url)->assertOk()
             ->assertSee('<meta property="og:title" content="Navidad en familia · AK Studios">', false)
-            ->assertSee('<meta property="og:image" content="http://localhost/images/portafolio/p1-1200.webp">', false)
+            ->assertSee('<meta property="og:image" content="http://localhost/images/portafolio/p1-og.jpg">', false)
             ->assertSee('<meta property="og:url" content="'.$url.'">', false)
             ->assertSee('Precio: S/ 199.', false)
             ->assertSee('https://wa.me/?text='.rawurlencode('✨ Navidad en familia — Sesión navideña con decorado. Precio: S/ 199.'."\n".$url), false)

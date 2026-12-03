@@ -15,7 +15,7 @@
     $summary = \Illuminate\Support\Str::limit(trim((string) $promo->description), 150).$price;
     $shareText = '✨ '.$promo->title.' — '.\Illuminate\Support\Str::limit(trim((string) $promo->description), 110).$price;
 @endphp
-@extends('layouts.web', ['title' => $promo->title, 'description' => $summary, 'ogImage' => $image ? Img::src($image, 1200) : null, 'noindex' => $preview ? true : null])
+@extends('layouts.web', ['title' => $promo->title, 'description' => $summary, 'ogImage' => $image, 'noindex' => $preview ? true : null])
 
 @push('head')
     @unless ($preview)

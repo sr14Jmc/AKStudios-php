@@ -141,6 +141,9 @@ class PanelCatalogTest extends TestCase
         $this->get('/servicios')->assertSee("/uploads/media/{$base}-400.webp 400w, /uploads/media/{$base}-800.webp 800w, /uploads/media/{$base}-1200.webp 1200w, {$url} 1920w", false);
         $this->delete("/panel/fotos/{$asset->id}")->assertSessionHas('error', fn ($m) => str_contains($m, 'Bodas'));
         $this->assertFileExists($file);
+        // Imagen para compartir en redes: JPG de 1200 px que se crea al pedirla.
+        $this->assertSame("/uploads/media/{$base}-og.jpg", Img::social($url));
+        $this->assertSame([1200, 800, IMAGETYPE_JPEG], array_slice(getimagesize($this->mediaDir."/{$base}-og.jpg"), 0, 3));
         Category::query()->whereKey('bodas')->update(['image' => null]);
         $this->delete("/panel/fotos/{$asset->id}")->assertSessionHas('success');
         $this->assertFileDoesNotExist($file);

@@ -140,7 +140,7 @@ class PortfolioService
     {
         $dir = $this->dir($item->id);
         $item->delete();
-        foreach (glob($dir.DIRECTORY_SEPARATOR.'*.webp') ?: [] as $file) {
+        foreach (glob($dir.DIRECTORY_SEPARATOR.'*') ?: [] as $file) {
             @unlink($file);
         }
         @rmdir($dir);
@@ -171,5 +171,6 @@ class PortfolioService
         $dir = $this->dir($itemId);
         @unlink($dir.DIRECTORY_SEPARATOR.$photoId.'.webp');
         @unlink($dir.DIRECTORY_SEPARATOR.$photoId.'-sm.webp');
+        @unlink($dir.DIRECTORY_SEPARATOR.$photoId.'-og.jpg');
     }
 }

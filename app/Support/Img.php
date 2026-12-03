@@ -58,6 +58,42 @@ final class Img
         return $url;
     }
 
+    /** Ancho de la imagen para compartir en redes. */
+    public const SOCIAL_WIDTH = 1200;
+
+    /**
+     * Imagen para la vista previa al compartir (og:image): una copia JPG de
+     * hasta 1200 px junto a la original (<foto>-og.jpg), porque algunas redes
+     * no muestran WebP. Se crea la primera vez que se pide; la original no se
+     * toca. Si no se puede crear, devuelve la misma URL.
+     */
+    public static function social(?string $url): ?string
+    {
+        if (! $url || ! preg_match('#^/[A-Za-z0-9/_-]+\.webp$#', $url) || str_contains($url, '..')) {
+            return $url;
+        }
+        [$prefix, $dir] = self::folder($url);
+        $path = $prefix !== null ? $dir.DIRECTORY_SEPARATOR.substr($url, strlen($prefix)) : public_path(ltrim($url, '/'));
+        $jpgUrl = (string) preg_replace('/\.webp$/', '-og.jpg', $url);
+        $jpgPath = (string) preg_replace('/\.webp$/', '-og.jpg', $path);
+        if (is_file($jpgPath)) {
+            return $jpgUrl;
+        }
+        $image = is_file($path) ? @imagecreatefromwebp($path) : false;
+        if (! $image) {
+            return $url;
+        }
+        $w = imagesx($image);
+        $h = imagesy($image);
+        $nw = min(self::SOCIAL_WIDTH, $w);
+        $nh = max(1, (int) round($h * $nw / $w));
+        $out = imagecreatetruecolor($nw, $nh);
+        imagefill($out, 0, 0, imagecolorallocate($out, 11, 11, 12)); // fondo de la marca si había transparencia
+        imagecopyresampled($out, $image, 0, 0, 0, 0, $nw, $nh, $w, $h);
+
+        return @imagejpeg($out, $jpgPath, 82) ? $jpgUrl : $url;
+    }
+
     /** Olvida lo calculado (pruebas, o tras generar copias nuevas). */
     public static function flush(): void
     {

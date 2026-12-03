@@ -34,7 +34,7 @@
     <meta property="og:site_name" content="{{ $site['name'] }}">
     <meta property="og:title" content="{{ $pageTitle }}">
     <meta property="og:description" content="{{ $pageDescription }}">
-    <meta property="og:image" content="{{ isset($ogImage) && $ogImage ? url($ogImage) : asset('images/brand/opengraph.png') }}">
+    <meta property="og:image" content="{{ isset($ogImage) && $ogImage ? url(\App\Support\Img::social($ogImage)) : asset('images/brand/opengraph.png') }}">
     @isset($noindex)
         <meta name="robots" content="noindex, nofollow">
     @endisset
