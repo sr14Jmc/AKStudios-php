@@ -39,8 +39,9 @@ class GalleryController extends Controller
         if (! $gallery || ! $this->unlocked($request, $gallery)) {
             return view('web.gallery.pin', ['token' => $token]);
         }
+        $this->galleries->expireIfOverdue($gallery);
         if (! Galleries::clientCanView($gallery->status)) {
-            return view('web.gallery.unavailable');
+            return view('web.gallery.unavailable', ['expired' => $gallery->expired_at !== null]);
         }
         $kinds = $gallery->status === 'lista' ? ['prueba', 'final'] : ['prueba'];
 

@@ -3,9 +3,10 @@
 /**
  * Pruebas de las galerías privadas: el estudio crea la galería, sube fotos
  * de prueba (WebP con marca de agua) y la abre; el cliente entra con su
- * clave, elige respetando el límite y envía su selección (queda bloqueada);
- * reabrir pide motivo; las finales solo se ven con la galería lista; nadie
- * ve las fotos sin permiso.
+ * clave, elige respetando el límite y envía su selección (queda bloqueada y
+ * las no elegidas se borran); tiene 3 días para elegir (si no, se cierra
+ * sola y avisa en Recordatorios); las finales van por OneDrive; nadie ve las
+ * fotos sin permiso.
  */
 
 namespace Tests\Feature;
@@ -148,10 +149,9 @@ class GalleriesTest extends TestCase
         $this->assertStringContainsString('"IMG_001.jpg"', $csv);
         $this->assertStringContainsString('"IMG_003.jpg"', $csv);
         $this->delete("/panel/galerias/{$g->id}/fotos/{$photos[0]}")->assertSessionHas('error', fn ($m) => str_contains($m, 'selección del cliente'));
-        $this->put("/panel/galerias/{$g->id}/estado", ['status' => 'abierta'])->assertSessionHasErrors('note');
-        $this->put("/panel/galerias/{$g->id}/estado", ['status' => 'abierta', 'note' => 'Quiere cambiar una foto'])->assertSessionHas('success');
-        $this->assertNull($g->fresh()->submitted_at);
-        $this->assertTrue(RequestEvent::query()->where('note', 'like', '%Motivo: Quiere cambiar una foto. Selección anterior (2): IMG_001.jpg, IMG_003.jpg%')->exists());
+        // Las no elegidas se borraron al enviar: no se puede reabrir esta galería.
+        $this->put("/panel/galerias/{$g->id}/estado", ['status' => 'abierta', 'note' => 'Quiere cambiar una foto'])->assertSessionHas('error', fn ($m) => str_contains($m, 'ya se borraron'));
+        $this->assertNotNull($g->fresh()->submitted_at);
     }
 
     public function test_entrega_final_y_privacidad(): void
@@ -165,26 +165,24 @@ class GalleriesTest extends TestCase
 
         $this->actingAs($this->user);
         $this->put("/panel/galerias/{$g->id}/estado", ['status' => 'en_edicion'])->assertSessionHas('success');
-        $this->put("/panel/galerias/{$g->id}/estado", ['status' => 'lista'])->assertSessionHas('error', fn ($m) => str_contains($m, 'fotos finales'));
-        $this->post("/panel/galerias/{$g->id}/fotos", ['file' => $this->jpeg('FINAL_01.jpg', 4000, 3000), 'kind' => 'final'], ['Accept' => 'application/json'])->assertCreated();
-        $final = GalleryPhoto::query()->where('kind', 'final')->sole();
-        $this->assertSame(3200, $final->width);
+        $this->put("/panel/galerias/{$g->id}/estado", ['status' => 'lista'])->assertSessionHas('error', fn ($m) => str_contains($m, 'OneDrive'));
+        // Las finales ya no se suben al hosting: van por OneDrive.
+        $this->post("/panel/galerias/{$g->id}/fotos", ['file' => $this->jpeg('FINAL_01.jpg', 4000, 3000), 'kind' => 'final'], ['Accept' => 'application/json'])
+            ->assertStatus(409)->assertJsonPath('message', fn ($m) => str_contains($m, 'OneDrive'));
+        $this->assertSame(0, GalleryPhoto::query()->where('kind', 'final')->count());
+        $this->get("/panel/galerias/{$g->id}")->assertSee('Enlace de OneDrive con las fotos finales')->assertDontSee('Subir fotos de prueba');
 
-        // En edición el cliente no ve las finales.
-        auth()->logout();
-        $this->get("{$url}/foto/{$final->id}")->assertNotFound();
-
-        $this->actingAs($this->user)->put("/panel/galerias/{$g->id}", ['title' => 'Boda de Rosa', 'selectionLimit' => 0, 'deliveryUrl' => 'https://drive.google.com/x'])->assertSessionHas('success');
+        $this->put("/panel/galerias/{$g->id}", ['title' => 'Boda de Rosa', 'selectionLimit' => 0, 'deliveryUrl' => 'https://1drv.ms/f/s!abc'])->assertSessionHas('success');
         $this->put("/panel/galerias/{$g->id}/estado", ['status' => 'lista'])->assertSessionHas('success');
         auth()->logout();
-        $this->get($url)->assertSee('¡Tus fotos están listas, Rosa!')->assertSee('Descargar todo')->assertSee('https://drive.google.com/x', false);
-        $this->get("{$url}/foto/{$final->id}?descargar=1")->assertOk()->assertHeader('Content-Disposition', 'attachment; filename=FINAL_01.webp');
+        $this->get($url)->assertSee('¡Tus fotos están listas, Rosa!')->assertSee('Descargar mis fotos')->assertSee('https://1drv.ms/f/s!abc', false);
+        $this->get("{$url}/foto/{$first}")->assertOk(); // su elegida sigue visible
 
         // Cerrada: el cliente ya no entra; el panel exige sesión.
         $this->actingAs($this->user)->put("/panel/galerias/{$g->id}/estado", ['status' => 'cerrada']);
         auth()->logout();
         $this->get($url)->assertSee('Galería no disponible');
-        $this->get("/panel/galerias/{$g->id}/fotos/{$final->id}")->assertRedirect('/panel/login');
+        $this->get("/panel/galerias/{$g->id}/fotos/{$first}")->assertRedirect('/panel/login');
     }
 
     public function test_galeria_sin_reserva_para_cliente_en_persona(): void
@@ -223,8 +221,12 @@ class GalleriesTest extends TestCase
         $this->assertSame('enviada', $g->fresh()->status);
         $this->assertSame(0, RequestEvent::query()->where('request_type', 'reservation')->where('note', 'like', '%Sesión familiar%')->count());
 
-        $this->actingAs($this->user)->put("/panel/galerias/{$g->id}/estado", ['status' => 'abierta', 'note' => 'Cambia una'])->assertSessionHas('success');
-        $this->delete("/panel/galerias/{$g->id}")->assertRedirect('/panel/galerias');
+        // Se puede eliminar aunque ya haya elegido (se borra todo del servidor).
+        $dir = app(GalleryService::class)->dir($g->id);
+        $this->actingAs($this->user)->delete("/panel/galerias/{$g->id}")->assertRedirect('/panel/galerias');
+        $this->assertNull(Gallery::query()->find($g->id));
+        $this->assertSame(0, GalleryPhoto::query()->where('gallery_id', $g->id)->count());
+        $this->assertDirectoryDoesNotExist($dir);
     }
 
     public function test_demasiadas_claves_equivocadas_bloquean(): void
@@ -278,40 +280,100 @@ class GalleriesTest extends TestCase
         $this->assertSame(0, app(GalleryService::class)->cleanup()['galleries'], 'sin fotos de prueba no hay nada que borrar');
     }
 
-    public function test_las_fotos_de_prueba_se_borran_7_dias_despues_de_la_seleccion(): void
+    public function test_al_enviar_se_borran_las_no_elegidas_y_quedan_las_elegidas(): void
     {
         $g = $this->openGallery(2);
         $this->post("/galeria/{$g->token}", ['pin' => $g->pin]);
         $photos = GalleryPhoto::query()->where('gallery_id', $g->id)->orderBy('sort_order')->get();
-        $this->postJson("/galeria/{$g->token}/elegir", ['photoId' => $photos[0]->id, 'picked' => true])->assertOk();
-        $this->postJson("/galeria/{$g->token}/elegir", ['photoId' => $photos[2]->id, 'picked' => true])->assertOk();
-        $this->post("/galeria/{$g->token}/enviar");
         $service = app(GalleryService::class);
         $file = fn (GalleryPhoto $p) => $service->path($p);
+        $this->postJson("/galeria/{$g->token}/elegir", ['photoId' => $photos[0]->id, 'picked' => true])->assertOk();
+        $this->postJson("/galeria/{$g->token}/elegir", ['photoId' => $photos[2]->id, 'picked' => true])->assertOk();
         $this->assertFileExists($file($photos[1]));
+        $this->post("/galeria/{$g->token}/enviar");
 
+        // En el acto: la no elegida desaparece del servidor y de la base; las elegidas quedan.
+        $this->assertFileDoesNotExist($file($photos[1]));
+        $this->assertNull(GalleryPhoto::query()->find($photos[1]->id));
+        $this->assertFileExists($file($photos[0]));
+        $this->assertFileExists($file($photos[2]));
+        $this->assertSame(['IMG_001.jpg', 'IMG_003.jpg'], GalleryPhoto::query()->where('gallery_id', $g->id)->orderBy('sort_order')->pluck('original_name')->all());
+        $this->assertNotNull($g->fresh()->photos_purged_at);
+        $this->assertTrue(RequestEvent::query()->where('note', 'like', 'Se borraron del servidor las 1 fotos no elegidas%Se conservan las 2 elegidas.')->exists());
+
+        // El cliente sigue viendo sus elegidas; no puede elegir más.
+        $this->get("/galeria/{$g->token}")->assertSee('Recibimos tu selección')->assertSee('IMG_003.jpg');
+        $this->get("/galeria/{$g->token}/foto/{$photos[0]->id}")->assertOk();
+        $this->get("/galeria/{$g->token}/foto/{$photos[1]->id}")->assertNotFound();
+
+        // El estudio: ve las elegidas, el CSV y el aviso en Recordatorios; no puede subir ni reabrir.
         $this->actingAs($this->user);
-        $this->get("/panel/galerias/{$g->id}")->assertSee('Las fotos de prueba se borrarán del servidor el');
+        $this->get("/panel/galerias/{$g->id}")->assertSee('Las fotos que no eligió se borraron del servidor')->assertSee('Elegidas (2)')->assertSee('IMG_003.jpg');
+        $this->assertStringContainsString('IMG_003.jpg', $this->get("/panel/galerias/{$g->id}/seleccion.csv")->getContent());
+        $this->get('/panel/recordatorios')->assertSee('Rosa Huamán eligió sus fotos')->assertSee('2 fotos elegidas');
+        $this->post("/panel/galerias/{$g->id}/fotos", ['file' => $this->jpeg('IMG_009.jpg'), 'kind' => 'prueba'], ['Accept' => 'application/json'])->assertStatus(409);
+        $this->artisan('ak:galleries-cleanup')->expectsOutput('Galerías vencidas cerradas: 0. Galerías limpiadas: 0. Fotos borradas: 0.');
+    }
 
-        // A los 6 días todavía no; a los 7, sí (las finales no se tocan).
-        $this->travel(6)->days();
-        $this->artisan('ak:galleries-cleanup')->expectsOutput('Galerías limpiadas: 0. Fotos de prueba borradas: 0.');
+    public function test_plazo_de_3_dias_se_cierra_sola_avisa_y_se_puede_extender(): void
+    {
+        $g = $this->openGallery(2);
+        $this->assertNotNull($g->selection_deadline);
+        $this->assertEqualsWithDelta(now()->addDays(3)->getTimestamp(), $g->selection_deadline->getTimestamp(), 5);
+        $this->post("/galeria/{$g->token}", ['pin' => $g->pin]);
+        $this->get("/galeria/{$g->token}")->assertSee('para elegir y enviar tus fotos');
+        $photo = GalleryPhoto::query()->where('gallery_id', $g->id)->orderBy('sort_order')->value('id');
+
+        // A 1 día del plazo: aviso en Recordatorios.
+        $this->travel(2)->days();
+        $this->actingAs($this->user)->get('/panel/recordatorios')->assertSee('A Rosa Huamán se le acaba el plazo para elegir');
+        auth()->logout();
+
+        // Pasado el plazo: el cliente ya no puede elegir y la galería se cierra sola.
         $this->travel(1)->days();
-        $this->artisan('ak:galleries-cleanup')->expectsOutput('Galerías limpiadas: 1. Fotos de prueba borradas: 3.');
+        $this->travel(1)->minutes();
+        $this->postJson("/galeria/{$g->token}/elegir", ['photoId' => $photo, 'picked' => true])->assertStatus(409)
+            ->assertJsonPath('message', 'El plazo para elegir tus fotos terminó. Escríbenos por WhatsApp si necesitas más tiempo.');
+        $g->refresh();
+        $this->assertSame('cerrada', $g->status);
+        $this->assertNotNull($g->expired_at);
+        $this->get("/galeria/{$g->token}")->assertSee('El plazo para elegir terminó');
+        $this->assertTrue(RequestEvent::query()->where('note', 'like', '%venció el plazo para elegir sin selección y se cerró sola%')->exists());
+
+        // El estudio lo ve en Recordatorios y le da 3 días más.
+        $this->actingAs($this->user);
+        $this->get('/panel/recordatorios')->assertSee('Rosa Huamán no eligió sus fotos a tiempo');
+        $this->get("/panel/galerias/{$g->id}")->assertSee('Venció el plazo');
+        $this->put("/panel/galerias/{$g->id}/plazo")->assertSessionHas('success');
+        $g->refresh();
+        $this->assertSame('abierta', $g->status);
+        $this->assertNull($g->expired_at);
+        $this->assertTrue($g->selection_deadline->isFuture());
+        auth()->logout();
+        $this->postJson("/galeria/{$g->token}/elegir", ['photoId' => $photo, 'picked' => true])->assertOk();
+    }
+
+    public function test_galeria_vencida_borra_sus_fotos_a_los_7_dias(): void
+    {
+        $g = $this->openGallery(2);
+        $photos = GalleryPhoto::query()->where('gallery_id', $g->id)->get();
+        $file = fn (GalleryPhoto $p) => app(GalleryService::class)->path($p);
+
+        // La limpieza nocturna cierra la vencida aunque nadie la abra.
+        $this->travel(3)->days();
+        $this->travel(1)->minutes();
+        $this->artisan('ak:galleries-cleanup')->expectsOutput('Galerías vencidas cerradas: 1. Galerías limpiadas: 0. Fotos borradas: 0.');
+        $this->assertSame('cerrada', $g->fresh()->status);
+        $this->travel(6)->days();
+        $this->artisan('ak:galleries-cleanup')->expectsOutput('Galerías vencidas cerradas: 0. Galerías limpiadas: 0. Fotos borradas: 0.');
+        $this->travel(1)->days();
+        $this->artisan('ak:galleries-cleanup')->expectsOutput('Galerías vencidas cerradas: 0. Galerías limpiadas: 1. Fotos borradas: 3.');
         foreach ($photos as $p) {
             $this->assertFileDoesNotExist($file($p));
         }
-        $this->artisan('ak:galleries-cleanup')->expectsOutput('Galerías limpiadas: 0. Fotos de prueba borradas: 0.');
-        $this->assertTrue(RequestEvent::query()->where('note', 'like', 'Se borraron del servidor las 3 fotos de prueba%')->exists());
-
-        // La lista de elegidas se conserva (panel, CSV y cliente).
-        $this->get("/panel/galerias/{$g->id}")->assertSee('se borraron del servidor')->assertSee('Fotos elegidas (2)')->assertSee('IMG_001.jpg')->assertSee('IMG_003.jpg');
-        $this->assertStringContainsString('IMG_003.jpg', $this->get("/panel/galerias/{$g->id}/seleccion.csv")->getContent());
-        // Reabrir sin fotos no tiene sentido: se pide enlace externo o galería nueva.
-        $this->put("/panel/galerias/{$g->id}/estado", ['status' => 'abierta', 'note' => 'Cambiar una'])->assertSessionHas('error', fn ($m) => str_contains($m, 'ya se borraron'));
-        $this->post("/panel/galerias/{$g->id}/fotos", ['file' => $this->jpeg('IMG_009.jpg'), 'kind' => 'prueba'], ['Accept' => 'application/json'])->assertStatus(409);
-        $this->post("/panel/galerias/{$g->id}/fotos", ['file' => $this->jpeg('FINAL_1.jpg'), 'kind' => 'final'], ['Accept' => 'application/json'])->assertCreated();
-        auth()->logout();
-        $this->get("/galeria/{$g->token}")->assertSee('Tu selección (2)')->assertSee('esta es la lista de las que elegiste')->assertSee('IMG_003.jpg');
+        $this->assertSame(0, GalleryPhoto::query()->where('gallery_id', $g->id)->count());
+        // Ya sin fotos: no se puede extender y sale de Recordatorios.
+        $this->actingAs($this->user)->put("/panel/galerias/{$g->id}/plazo")->assertSessionHas('error', fn ($m) => str_contains($m, 'crea una galería nueva'));
+        $this->get('/panel/recordatorios')->assertDontSee('no eligió sus fotos a tiempo');
     }
 }

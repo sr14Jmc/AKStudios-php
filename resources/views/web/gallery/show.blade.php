@@ -32,7 +32,7 @@
         // Enlace externo: ve sus fotos fuera y escribe aquí los números de sus elegidas.
         $external = $g->isExternal();
         // Fotos de prueba ya borradas del servidor: se muestra la lista de nombres.
-        $purged = $g->photos_purged_at && ! $external;
+        $purged = $g->photos_purged_at && ! $external && $proofs->isEmpty();
         $chosen = $external ? $g->writtenSelection() : $photos->where('kind', 'prueba')->where('picked', true)->pluck('original_name')->values()->all();
     @endphp
 
@@ -53,6 +53,12 @@
                         ¡Tus fotos están listas, {{ $firstName }}! Descárgalas aquí.
                     @endif
                 </p>
+                @if ($open && $g->selection_deadline)
+                    <p class="mt-4 inline-flex max-w-2xl items-start gap-2 rounded-xl border border-primary/40 bg-primary/10 px-4 py-3 text-sm" role="status">
+                        <x-lucide-hourglass class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                        <span>Tienes hasta el <strong>{{ Ui::longDateTime($g->selection_deadline) }}</strong> para elegir y enviar tus fotos. Después la galería se cierra.</span>
+                    </p>
+                @endif
                 @if ($g->instructions && $open)
                     <p class="mt-3 max-w-2xl rounded-xl border border-border bg-surface/60 p-4 text-sm">{{ $g->instructions }}</p>
                 @endif
@@ -66,7 +72,7 @@
         @if ($g->status === 'lista')
             <section class="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
                 @if ($g->delivery_url)
-                    <x-web.button :href="$g->delivery_url" external size="lg" class="mb-8"><x-lucide-external-link class="size-5" aria-hidden="true" /> Descargar todo</x-web.button>
+                    <x-web.button :href="$g->delivery_url" external size="lg" class="mb-8"><x-lucide-download class="size-5" aria-hidden="true" /> Descargar mis fotos</x-web.button>
                 @endif
                 @if ($finals->isNotEmpty())
                     <h2 class="mb-4 font-display text-2xl font-bold">Fotos finales ({{ $finals->count() }})</h2>
@@ -212,7 +218,7 @@
                 <form method="POST" action="{{ route('gallery.submit', $token) }}" class="w-full max-w-md rounded-[var(--radius-card)] border border-border bg-surface p-6" x-data="{ sending: false }" @submit="sending = true">
                     @csrf
                     <h2 id="confirm-title" class="font-display text-2xl font-bold" x-text="`¿Enviar tus ${count} ${count === 1 ? 'foto' : 'fotos'}?`"></h2>
-                    <p class="mt-2 text-muted">Después ya no podrás cambiarlas desde aquí. Si te arrepientes, escríbenos y la reabrimos.</p>
+                    <p class="mt-2 text-muted">Revisa bien antes de enviar: después ya no podrás cambiarlas. Guardamos solo las que elegiste; las demás se borran.</p>
                     <div class="mt-6 flex flex-wrap justify-end gap-2">
                         <button type="button" @click="confirming = false" class="{{ Ui::button('ghost') }}">Seguir eligiendo</button>
                         <button type="submit" :disabled="sending" class="{{ Ui::button('primary') }}">

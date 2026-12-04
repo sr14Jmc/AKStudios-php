@@ -11,16 +11,20 @@
  *   selección definitiva, que queda bloqueada.
  * - Solo el estudio reabre una selección enviada, con motivo; la lista
  *   anterior queda en el historial de la reserva (si la galería tiene una).
- * - Al final sube las fotos finales (sin marca) y el enlace de entrega.
+ * - Al abrirla, el cliente tiene 3 días para elegir (Galleries::SELECTION_DAYS);
+ *   si no envía nada, la galería se cierra sola y aparece en Recordatorios.
+ *   El estudio puede darle 3 días más.
+ * - Las fotos finales se entregan con un enlace (OneDrive): no se suben al hosting.
  *
  * Los archivos viven en storage/app/galleries/<galería>/ (carpeta privada:
  * solo se sirven por las rutas del panel o con la clave del cliente).
  *
  * Para no usar el hosting como almacén:
- * - Las fotos de prueba se borran del servidor PROOF_KEEP_DAYS (7) días
- *   después de que el cliente envía su selección, o de cerrar la galería
- *   (php artisan ak:galleries-cleanup, cada noche). La lista de elegidas
- *   (nombres) se conserva.
+ * - Al enviar la selección, las fotos que NO eligió se borran en el acto (del
+ *   servidor y de la base). Quedan solo las elegidas (livianas, con marca).
+ * - Una galería cerrada sin selección (a mano o por plazo) borra sus fotos
+ *   PROOF_KEEP_DAYS (7) días después, por si se reactiva
+ *   (php artisan ak:galleries-cleanup, cada noche).
  * - O ni se suben: con un enlace externo (Drive, Pixieset…) el cliente ve
  *   ahí sus fotos y escribe en la web los números de sus elegidas.
  *
@@ -194,15 +198,15 @@ class GalleryService
         if ($reopening && ! $note) {
             throw new RequestRejected('VALIDATION_ERROR', 400, 'Escribe el motivo para reabrir la selección.', ['note' => 'Escribe el motivo']);
         }
-        if ($reopening && $gallery->photos_purged_at && ! $gallery->isExternal()) {
-            throw new RequestRejected('CONFLICT', 409, 'Las fotos de prueba ya se borraron del servidor ('.Galleries::PROOF_KEEP_DAYS.' días después de la selección). Para que vuelva a elegir, pega en Ajustes el enlace externo de las fotos o crea una galería nueva.');
+        if (($reopening || $to === 'abierta' || $to === 'borrador') && $gallery->photos_purged_at && ! $gallery->isExternal()) {
+            throw new RequestRejected('CONFLICT', 409, 'Las fotos que no eligió ya se borraron del servidor. Para que vuelva a elegir, crea una galería nueva (o pega en Ajustes el enlace externo de las fotos).');
         }
         $this->withCounts(collect([$gallery]));
         if ($to === 'abierta' && $gallery->counts['prueba'] === 0 && ! $gallery->isExternal()) {
             throw new RequestRejected('CONFLICT', 409, 'Sube al menos una foto de prueba (o pega en Ajustes el enlace externo de las fotos) antes de abrir la galería.');
         }
         if ($to === 'lista' && $gallery->counts['final'] === 0 && ! $gallery->delivery_url) {
-            throw new RequestRejected('CONFLICT', 409, 'Sube las fotos finales o pega el enlace de entrega antes de marcarla como lista.');
+            throw new RequestRejected('CONFLICT', 409, 'Pega en Ajustes el enlace de OneDrive con las fotos finales antes de marcarla como lista.', ['deliveryUrl' => 'Pega el enlace de OneDrive']);
         }
 
         $text = "Galería «{$gallery->title}»: ".Galleries::STATUS_LABELS[$from].' → '.Galleries::STATUS_LABELS[$to];
@@ -212,23 +216,97 @@ class GalleryService
         } elseif ($note) {
             $text .= ". {$note}";
         }
-        $gallery->update(['status' => $to] + ($reopening ? ['submitted_at' => null] : []));
+        $changes = ['status' => $to] + ($reopening ? ['submitted_at' => null] : []);
+        if ($to === 'abierta') {
+            // Cada vez que se abre al cliente empieza su plazo para elegir.
+            $deadline = now()->addDays(Galleries::SELECTION_DAYS);
+            $changes += ['selection_deadline' => $deadline, 'expired_at' => null];
+            $text .= '. Plazo para elegir: hasta el '.\App\Support\Ui::dateTime($deadline).'.';
+        }
+        $gallery->update($changes);
         $this->note($gallery, $text, $user->id);
     }
 
     /**
-     * Sube una foto: la gira según la cámara, la reduce, quita los datos
-     * ocultos (EXIF/GPS) y la guarda como WebP. Las de prueba llevan marca de agua.
+     * Da SELECTION_DAYS días más para elegir: a una galería abierta (se suman
+     * a su plazo) o a una que se cerró sola por plazo vencido (se reabre con
+     * 3 días desde ahora), mientras sus fotos sigan en el servidor.
+     *
+     * @throws RequestRejected
+     */
+    public function extend(Gallery $gallery, User $user): void
+    {
+        if (! $gallery->canExtend()) {
+            throw new RequestRejected('CONFLICT', 409, $gallery->photos_purged_at
+                ? 'Las fotos de esta galería ya se borraron del servidor: crea una galería nueva.'
+                : 'Solo se puede dar más plazo a una galería abierta o cerrada por plazo vencido.');
+        }
+        $from = $gallery->selection_deadline && $gallery->selection_deadline->isFuture() ? $gallery->selection_deadline : now();
+        $deadline = $from->copy()->addDays(Galleries::SELECTION_DAYS);
+        $gallery->update(['status' => 'abierta', 'selection_deadline' => $deadline, 'expired_at' => null]);
+        $this->note($gallery, "Galería «{$gallery->title}»: se dieron ".Galleries::SELECTION_DAYS.' días más para elegir (hasta el '.\App\Support\Ui::dateTime($deadline).').', $user->id);
+    }
+
+    /**
+     * Si la galería está abierta y ya pasó su plazo sin selección, la cierra
+     * (queda en Recordatorios). Devuelve true si la cerró.
+     */
+    public function expireIfOverdue(Gallery $gallery): bool
+    {
+        if (! $gallery->selectionOverdue()) {
+            return false;
+        }
+        $updated = Gallery::query()->whereKey($gallery->id)->where('status', 'abierta')
+            ->update(['status' => 'cerrada', 'expired_at' => now(), 'updated_at' => now()]);
+        $gallery->refresh();
+        if ($updated > 0) {
+            $this->note($gallery, "Galería «{$gallery->title}»: venció el plazo para elegir sin selección y se cerró sola. Sus fotos se borrarán del servidor en ".Galleries::PROOF_KEEP_DAYS.' días si no se le da más plazo.');
+        }
+
+        return $updated > 0;
+    }
+
+    /** Cierra todas las galerías abiertas con el plazo vencido. Devuelve cuántas. */
+    public function expireOverdue(): int
+    {
+        $expired = 0;
+        Gallery::query()->where('status', 'abierta')->whereNotNull('selection_deadline')->where('selection_deadline', '<=', now())->get()
+            ->each(function (Gallery $g) use (&$expired) {
+                $expired += (int) $this->expireIfOverdue($g);
+            });
+
+        return $expired;
+    }
+
+    /**
+     * Corta la acción del cliente si su plazo ya venció (y cierra la galería).
+     *
+     * @throws RequestRejected
+     */
+    private function assertWithinDeadline(Gallery $gallery): void
+    {
+        if ($this->expireIfOverdue($gallery)) {
+            throw new RequestRejected('DEADLINE_PASSED', 409, 'El plazo para elegir tus fotos terminó. Escríbenos por WhatsApp si necesitas más tiempo.');
+        }
+    }
+
+    /**
+     * Sube una foto de prueba: la gira según la cámara, la reduce a 1800 px,
+     * quita los datos ocultos (EXIF/GPS), le pone la marca de agua y la guarda
+     * como WebP liviana. Las finales no se suben: van por OneDrive.
      *
      * @throws RequestRejected
      */
     public function addPhoto(Gallery $gallery, UploadedFile $file, string $kind): GalleryPhoto
     {
+        if ($kind !== 'prueba') {
+            throw new RequestRejected('CONFLICT', 409, 'Las fotos finales se entregan por OneDrive: pega el enlace en Ajustes → «Enlace de OneDrive».');
+        }
         if ($gallery->status === 'cerrada') {
             throw new RequestRejected('CONFLICT', 409, 'La galería está cerrada.');
         }
-        if ($kind === 'prueba' && $gallery->photos_purged_at) {
-            throw new RequestRejected('CONFLICT', 409, 'Las fotos de prueba de esta galería ya se borraron tras la selección. Para una nueva selección, crea otra galería.');
+        if ($gallery->photos_purged_at || $gallery->submitted_at) {
+            throw new RequestRejected('CONFLICT', 409, 'El cliente ya envió su selección. Para una nueva selección, crea otra galería.');
         }
         if ($file->getSize() > self::MAX_UPLOAD_MB * 1024 * 1024) {
             throw new RequestRejected('FILE_TOO_LARGE', 413, 'La foto pesa más de '.self::MAX_UPLOAD_MB.' MB.');
@@ -282,14 +360,14 @@ class GalleryService
     }
 
     /**
-     * Elimina una galería con sus fotos (no se puede si el cliente ya eligió).
-     *
-     * @throws RequestRejected
+     * Elimina una galería con todas sus fotos (servidor y base). Si el cliente
+     * ya había elegido, la lista de elegidas queda en el historial de la reserva.
      */
-    public function delete(Gallery $gallery): void
+    public function delete(Gallery $gallery, ?User $user = null): void
     {
-        if ($gallery->submitted_at) {
-            throw new RequestRejected('CONFLICT', 409, 'El cliente ya envió su selección: ciérrala en lugar de eliminarla.');
+        $chosen = $this->pickedNames($gallery);
+        if ($chosen) {
+            $this->note($gallery, "Galería «{$gallery->title}» eliminada. Fotos que había elegido el cliente (".count($chosen).'): '.implode(', ', $chosen), $user?->id);
         }
         $dir = $this->dir($gallery->id);
         $gallery->delete();
@@ -334,8 +412,11 @@ class GalleryService
         if (! $gallery || ! hash_equals($gallery->pin, str_pad(trim($pin), 6, ' '))) {
             throw new RequestRejected('UNAUTHORIZED', 401, 'La clave no es correcta.');
         }
+        $this->expireIfOverdue($gallery);
         if (! Galleries::clientCanView($gallery->status)) {
-            throw new RequestRejected('FORBIDDEN', 403, 'Esta galería no está disponible en este momento.');
+            throw new RequestRejected('FORBIDDEN', 403, $gallery->expired_at
+                ? 'El plazo para elegir tus fotos terminó. Escríbenos por WhatsApp si necesitas más tiempo.'
+                : 'Esta galería no está disponible en este momento.');
         }
 
         return $gallery;
@@ -351,6 +432,7 @@ class GalleryService
      */
     public function pick(Gallery $gallery, string $photoId, bool $picked): array
     {
+        $this->assertWithinDeadline($gallery);
         if (! Galleries::clientCanPick($gallery->status)) {
             throw new RequestRejected('CONFLICT', 409, 'Tu selección ya fue enviada. Si necesitas cambiarla, escríbenos.');
         }
@@ -373,13 +455,14 @@ class GalleryService
     }
 
     /**
-     * Envía la selección definitiva: queda bloqueada y el estudio recibe el
-     * aviso en el historial de la reserva.
+     * Envía la selección definitiva: queda bloqueada, el estudio recibe el
+     * aviso (historial y Recordatorios) y las fotos que no eligió se borran.
      *
      * @throws RequestRejected
      */
     public function submit(Gallery $gallery): void
     {
+        $this->assertWithinDeadline($gallery);
         if (! Galleries::clientCanPick($gallery->status)) {
             throw new RequestRejected('CONFLICT', 409, 'Tu selección ya fue enviada.');
         }
@@ -392,6 +475,8 @@ class GalleryService
             throw new RequestRejected('CONFLICT', 409, 'Tu selección ya fue enviada.');
         }
         $this->note($gallery, "El cliente envió su selección de «{$gallery->title}»: {$count} fotos.");
+        // Las que no eligió ya no sirven: se borran en el acto para no ocupar espacio.
+        $this->purgeProofs($gallery->refresh(), 'al recibir la selección');
     }
 
     /**
@@ -406,6 +491,7 @@ class GalleryService
         if (! $gallery->isExternal()) {
             throw new RequestRejected('CONFLICT', 409, 'En esta galería eliges tocando el corazón de cada foto.');
         }
+        $this->assertWithinDeadline($gallery);
         if (! Galleries::clientCanPick($gallery->status)) {
             throw new RequestRejected('CONFLICT', 409, 'Tu selección ya fue enviada. Si necesitas cambiarla, escríbenos.');
         }
@@ -430,43 +516,57 @@ class GalleryService
     }
 
     /**
-     * Borra del servidor los archivos de las fotos de prueba (la lista de
-     * elegidas se conserva: los nombres quedan en la base). Queda anotado.
+     * Borra las fotos de prueba que el cliente NO eligió: el archivo del
+     * servidor y su registro en la base. Las elegidas se quedan (livianas,
+     * con marca) para ver qué eligió. Queda anotado en el historial.
+     * Devuelve cuántas borró.
      */
-    public function purgeProofs(Gallery $gallery): int
+    public function purgeProofs(Gallery $gallery, string $when = ''): int
     {
-        $proofs = GalleryPhoto::query()->where('gallery_id', $gallery->id)->where('kind', 'prueba')->get();
-        foreach ($proofs as $photo) {
+        $picked = DB::table('gallery_picks')->where('gallery_id', $gallery->id)->pluck('photo_id')->all();
+        $discard = GalleryPhoto::query()->where('gallery_id', $gallery->id)->where('kind', 'prueba')->whereNotIn('id', $picked)->get();
+        if ($discard->isEmpty() && $gallery->isExternal()) {
+            return 0; // con enlace externo no hay fotos en el servidor
+        }
+        foreach ($discard as $photo) {
             @unlink($this->path($photo));
         }
+        GalleryPhoto::query()->whereIn('id', $discard->pluck('id'))->delete();
         $gallery->update(['photos_purged_at' => now()]);
-        $this->note($gallery, "Se borraron del servidor las {$proofs->count()} fotos de prueba de «{$gallery->title}» (".Galleries::PROOF_KEEP_DAYS.' días después de la selección). La lista de elegidas se conserva.');
+        $kept = count($picked);
+        $this->note($gallery, "Se borraron del servidor las {$discard->count()} fotos no elegidas de «{$gallery->title}»".($when ? " ({$when})" : '').". Se conservan las {$kept} elegidas.");
 
-        return $proofs->count();
+        return $discard->count();
     }
 
     /**
-     * Limpieza nocturna (ak:galleries-cleanup): borra las fotos de prueba de
-     * las galerías cuya selección se envió hace PROOF_KEEP_DAYS días o más, o
-     * que se cerraron hace ese tiempo.
+     * Limpieza nocturna (ak:galleries-cleanup):
+     * 1. Cierra las galerías abiertas cuyo plazo para elegir ya venció.
+     * 2. Borra las fotos no elegidas de las galerías cerradas hace
+     *    PROOF_KEEP_DAYS días (a mano o por plazo) y de las que ya recibieron
+     *    su selección y aún las tuvieran (galerías anteriores a esta regla).
      *
-     * @return array{galleries: int, photos: int}
+     * @return array{expired: int, galleries: int, photos: int}
      */
     public function cleanup(): array
     {
+        $expired = $this->expireOverdue();
+
         $limit = now()->subDays(Galleries::PROOF_KEEP_DAYS);
         $due = Gallery::query()->whereNull('photos_purged_at')
             ->whereExists(fn ($q) => $q->from('gallery_photos')->whereColumn('gallery_photos.gallery_id', 'galleries.id')->where('kind', 'prueba'))
             ->where(fn ($q) => $q
-                ->where(fn ($q) => $q->whereNotNull('submitted_at')->where('submitted_at', '<=', $limit)->where('status', '!=', 'abierta'))
-                ->orWhere(fn ($q) => $q->where('status', 'cerrada')->where('updated_at', '<=', $limit)))
+                ->where(fn ($q) => $q->whereNotNull('submitted_at')->where('status', '!=', 'abierta'))
+                ->orWhere(fn ($q) => $q->where('status', 'cerrada')->where(fn ($q) => $q
+                    ->where(fn ($q) => $q->whereNotNull('expired_at')->where('expired_at', '<=', $limit))
+                    ->orWhere(fn ($q) => $q->whereNull('expired_at')->where('updated_at', '<=', $limit)))))
             ->get();
         $photos = 0;
         foreach ($due as $gallery) {
-            $photos += $this->purgeProofs($gallery);
+            $photos += $this->purgeProofs($gallery, $gallery->submitted_at ? 'selección ya recibida' : Galleries::PROOF_KEEP_DAYS.' días después de cerrarse');
         }
 
-        return ['galleries' => $due->count(), 'photos' => $photos];
+        return ['expired' => $expired, 'galleries' => $due->count(), 'photos' => $photos];
     }
 
     /** Nombres de los archivos elegidos (o lo que escribió el cliente), en orden. */

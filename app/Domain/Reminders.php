@@ -10,7 +10,11 @@
  * - saldo: falta el saldo y el evento es en ≤ 7 días;
  * - cotizacion_vence: cotización activa que vence en ≤ 2 días;
  * - seguimiento: cotización enviada hace ≥ 2 días sin respuesta;
- * - evento: evento en ≤ 7 días ya pagado (confirmar hora y lugar).
+ * - evento: evento en ≤ 7 días ya pagado (confirmar hora y lugar);
+ * - galeria_vencida: el plazo para elegir fotos venció sin selección (la
+ *   galería se cerró sola): dar más plazo o eliminarla;
+ * - galeria_recibida: el cliente envió su selección (pasar a edición);
+ * - galeria_por_vence: al cliente le queda ≤ 1 día para elegir.
  * Cada uno trae su mensaje de WhatsApp listo (el envío es manual).
  *
  * Traslado de `codigo/packages/core/src/reminders.ts`.
@@ -36,6 +40,9 @@ final class Reminders
         'cotizacion_vence' => 'Cotización por vencer',
         'seguimiento' => 'Seguimiento',
         'evento' => 'Evento próximo',
+        'galeria_vencida' => 'Galería vencida',
+        'galeria_recibida' => 'Selección recibida',
+        'galeria_por_vence' => 'Galería por vencer',
     ];
 
     /** Por cuántos días se oculta al marcarlo como hecho. */
@@ -48,6 +55,9 @@ final class Reminders
         'seguimiento' => 3,
         // Un evento próximo se atiende una sola vez (hasta que pase).
         'evento' => self::EVENT_REMINDER_DAYS + 1,
+        'galeria_vencida' => 2,
+        'galeria_recibida' => 3,
+        'galeria_por_vence' => 1,
     ];
 
     private const ACTIVE_RESERVATION = ['nueva', 'contactada', 'pendiente', 'confirmada'];
@@ -75,9 +85,10 @@ final class Reminders
      * @param  list<array<string, mixed>>  $reservations  id, code, status, clientName, clientPhone, serviceName, eventDate, startTime, location, totalCents, depositCents, movements[{kind, amountCents}]
      * @param  list<array<string, mixed>>  $quotes  id, code, status, clientName, clientPhone, eventType, eventDate, validUntil, createdOn, updatedOn, converted
      * @param  list<string>  $dismissed
+     * @param  list<array<string, mixed>>  $galleries  id, title, status, clientName, clientPhone, deadlineOn, deadlineText, expired (bool), submittedOn, picked, purgeOn
      * @return list<array<string, mixed>>
      */
-    public static function build(string $today, string $studioName, array $reservations, array $quotes, array $dismissed = []): array
+    public static function build(string $today, string $studioName, array $reservations, array $quotes, array $dismissed = [], array $galleries = []): array
     {
         $hello = fn (string $name) => 'Hola '.self::first($name).", te saludamos de {$studioName} 📸";
         $soles = fn (int $cents) => Money::of($cents)->format();
@@ -254,6 +265,7 @@ final class Reminders
             }
         }
 
+        $list = [...$list, ...self::galleries($today, $hello, $galleries)];
         $list = array_values(array_filter($list, fn ($r) => ! in_array($r['key'], $dismissed, true)));
         usort($list, fn ($a, $b) => self::PRIORITY_ORDER[$a['priority']] <=> self::PRIORITY_ORDER[$b['priority']] ?: $a['daysLeft'] <=> $b['daysLeft']);
 
@@ -264,6 +276,69 @@ final class Reminders
     public static function snoozeUntil(string $kind, string $today, ?int $days = null): string
     {
         return CalendarDate::addDays($today, ($days ?? self::SNOOZE_DAYS[$kind]) - 1);
+    }
+
+    /**
+     * Avisos de galerías: plazo vencido sin selección, selección recibida y
+     * plazo por vencer.
+     *
+     * @param  list<array<string, mixed>>  $galleries
+     * @return list<array<string, mixed>>
+     */
+    private static function galleries(string $today, \Closure $hello, array $galleries): array
+    {
+        $list = [];
+        foreach ($galleries as $g) {
+            $base = [
+                'entity' => ['type' => 'gallery', 'id' => $g['id'], 'code' => $g['title'], 'status' => $g['status']],
+                'client' => ['name' => $g['clientName'], 'phone' => $g['clientPhone']],
+                'amountCents' => null,
+            ];
+            if ($g['expired']) {
+                $purgeOn = $g['purgeOn'] ?? $today;
+                $list[] = $base + [
+                    'key' => "galeria_vencida:{$g['id']}", 'kind' => 'galeria_vencida', 'priority' => 'alta',
+                    'title' => "{$g['clientName']} no eligió sus fotos a tiempo",
+                    'detail' => "Galería «{$g['title']}»: venció el plazo y se cerró sola. Dale ".Galleries::SELECTION_DAYS.' días más o elimínala; si no, sus fotos se borran el '.CalendarDate::format($purgeOn).'.',
+                    'dueDate' => $purgeOn,
+                    'daysLeft' => CalendarDate::diffDays($today, $purgeOn),
+                    'message' => implode("
+", [
+                        $hello($g['clientName']),
+                        "El plazo para elegir tus fotos de «{$g['title']}» terminó y aún no recibimos tu selección.",
+                        '¿Necesitas unos días más? Avísanos y te volvemos a abrir la galería.',
+                    ]),
+                ];
+            } elseif ($g['status'] === 'enviada' && $g['submittedOn']) {
+                $list[] = $base + [
+                    'key' => "galeria_recibida:{$g['id']}", 'kind' => 'galeria_recibida', 'priority' => 'media',
+                    'title' => "{$g['clientName']} eligió sus fotos",
+                    'detail' => "Galería «{$g['title']}»: {$g['picked']} fotos elegidas. Descarga la lista y pásala a edición.",
+                    'dueDate' => $g['submittedOn'],
+                    'daysLeft' => CalendarDate::diffDays($today, $g['submittedOn']),
+                    'message' => implode("
+", [
+                        $hello($g['clientName']),
+                        "¡Recibimos tu selección de {$g['picked']} fotos de «{$g['title']}»! Ya empezamos a editarlas y te avisamos por aquí cuando estén listas.",
+                    ]),
+                ];
+            } elseif ($g['status'] === 'abierta' && $g['deadlineOn'] && CalendarDate::diffDays($today, $g['deadlineOn']) <= 1) {
+                $list[] = $base + [
+                    'key' => "galeria_por_vence:{$g['id']}", 'kind' => 'galeria_por_vence', 'priority' => 'media',
+                    'title' => "A {$g['clientName']} se le acaba el plazo para elegir",
+                    'detail' => "Galería «{$g['title']}»: tiene hasta el {$g['deadlineText']} y aún no envía su selección.",
+                    'dueDate' => $g['deadlineOn'],
+                    'daysLeft' => CalendarDate::diffDays($today, $g['deadlineOn']),
+                    'message' => implode("
+", [
+                        $hello($g['clientName']),
+                        "Te recordamos que tienes hasta el {$g['deadlineText']} para elegir tus fotos de «{$g['title']}». Entra con tu enlace y tu clave y presiona «Enviar mi selección». ¡No te quedes sin elegir!",
+                    ]),
+                ];
+            }
+        }
+
+        return $list;
     }
 
     /** Nombre de pila para el saludo. */

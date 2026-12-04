@@ -32,12 +32,15 @@ class GalleryController extends Controller
     /** Todas las galerías, las más recientes primero. */
     public function index(): View
     {
+        $this->galleries->expireOverdue(); // las vencidas se ven ya como cerradas
+
         return view('panel.galleries.index', ['galleries' => $this->galleries->list()]);
     }
 
     /** Detalle de una galería. */
     public function show(Gallery $gallery): View
     {
+        $this->galleries->expireIfOverdue($gallery);
         $gallery->load(['reservation:id,code,client_name,client_phone', 'client:id,full_name,phone']);
         $this->galleries->withCounts(collect([$gallery]));
 
@@ -117,6 +120,14 @@ class GalleryController extends Controller
         return back()->with('success', 'Estado actualizado.');
     }
 
+    /** Da 3 días más para elegir (galería abierta o cerrada por plazo vencido). */
+    public function extend(Request $request, Gallery $gallery): RedirectResponse
+    {
+        $this->galleries->extend($gallery, $request->user());
+
+        return back()->with('success', 'Listo: el cliente tiene '.\App\Domain\Galleries::SELECTION_DAYS.' días más para elegir.');
+    }
+
     /** Sube una foto (JSON, una por pedido para mostrar el avance). */
     public function upload(Request $request, Gallery $gallery): JsonResponse
     {
@@ -138,11 +149,11 @@ class GalleryController extends Controller
         return back()->with('success', 'Foto quitada.');
     }
 
-    /** Elimina la galería (si el cliente aún no envió su selección). */
-    public function destroy(Gallery $gallery): RedirectResponse
+    /** Elimina la galería con todas sus fotos (la lista de elegidas queda en el historial). */
+    public function destroy(Request $request, Gallery $gallery): RedirectResponse
     {
         $reservationId = $gallery->reservation_id;
-        $this->galleries->delete($gallery);
+        $this->galleries->delete($gallery, $request->user());
         $back = $reservationId ? route('panel.reservations.show', $reservationId) : route('panel.galleries');
 
         return redirect($back)->with('success', 'Galería eliminada.');

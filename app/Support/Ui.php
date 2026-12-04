@@ -74,6 +74,20 @@ final class Ui
         return (int) $d->format('j').' de '.$months[(int) $d->format('n') - 1].' de '.$d->format('Y');
     }
 
+    /** Día y hora en Lima para plazos: "viernes 6 de diciembre, 6:00 p. m.". */
+    public static function longDateTime(?\DateTimeInterface $moment): string
+    {
+        if (! $moment) {
+            return '';
+        }
+        $days = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+        $months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        $d = \DateTimeImmutable::createFromInterface($moment)->setTimezone(new \DateTimeZone('America/Lima'));
+        $hour = (int) $d->format('g');
+
+        return $days[(int) $d->format('w')].' '.(int) $d->format('j').' de '.$months[(int) $d->format('n') - 1].', '.$hour.':'.$d->format('i').($d->format('A') === 'AM' ? ' a. m.' : ' p. m.');
+    }
+
     private const BUTTON_BASE = 'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-50';
 
     private const BUTTON_VARIANTS = [

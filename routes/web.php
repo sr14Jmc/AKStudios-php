@@ -221,6 +221,7 @@ Route::prefix('panel')->name('panel.')->group(function () {
         Route::put('/galerias/{gallery}', [GalleryController::class, 'update'])->name('galleries.update');
         Route::delete('/galerias/{gallery}', [GalleryController::class, 'destroy'])->name('galleries.destroy');
         Route::put('/galerias/{gallery}/estado', [GalleryController::class, 'status'])->name('galleries.status');
+        Route::put('/galerias/{gallery}/plazo', [GalleryController::class, 'extend'])->name('galleries.extend');
         Route::post('/galerias/{gallery}/fotos', [GalleryController::class, 'upload'])->name('galleries.upload');
         Route::get('/galerias/{gallery}/fotos/{photo}', [GalleryController::class, 'photo'])->name('galleries.photo');
         Route::delete('/galerias/{gallery}/fotos/{photo}', [GalleryController::class, 'deletePhoto'])->name('galleries.photo.destroy');

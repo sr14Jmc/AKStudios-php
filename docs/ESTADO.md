@@ -131,6 +131,29 @@ Bitácora viva. Actualízala al cerrar cada sesión de trabajo.
   (contratos antiguos). Clave contra doble envío.
 - 162 pruebas (`DirectReservationTest`).
 
+### Hecho — Galerías: plazo de 3 días y solo se guardan las elegidas (3 dic 2026)
+
+- Al abrir la galería, el cliente tiene 3 días para elegir
+  (`Galleries::SELECTION_DAYS`, columna `selection_deadline`). Lo ve en su
+  galería y en el mensaje de WhatsApp. Si no envía nada, la galería se cierra
+  sola (`expired_at`; al entrar, al marcar o con `ak:galleries-cleanup`) y
+  aparece en Recordatorios («Galería vencida»). Botón «Dar 3 días más».
+- Al enviar la selección se borran en el acto las fotos NO elegidas (archivo
+  y registro); quedan solo las elegidas (WebP liviano con marca). Ya no se
+  puede reabrir esa galería (se crea otra).
+- Cerrada sin selección (a mano o por plazo): sus fotos se borran a los
+  7 días si no se reactiva.
+- Las fotos finales ya no se suben al hosting: «Enlace de OneDrive con las
+  fotos finales» en Ajustes; el cliente ve «Descargar mis fotos».
+- Eliminar una galería se puede siempre; si el cliente había elegido, la
+  lista queda en el historial de la reserva.
+- Recordatorios nuevos: galería vencida, por vencer (≤ 1 día) y selección
+  recibida, con su mensaje de WhatsApp.
+- Subida más rápida: el navegador achica las fotos pesadas a 1800 px antes
+  de enviarlas (conserva el nombre del archivo).
+- La migración da 3 días desde el despliegue a las galerías que ya estaban
+  abiertas. 164 pruebas.
+
 ### Pendiente de las entregas
 
 - El dueño escribe los `R2_*` (llave `ak-web-descargas`) en el `.env` del

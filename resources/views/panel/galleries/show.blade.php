@@ -1,8 +1,8 @@
 {{--
-    Detalle de una galería: estado (con sus botones), subida de fotos de prueba
-    o finales, fotos con las elegidas marcadas, enlace y clave para el cliente
-    con su mensaje de WhatsApp, y ajustes (título, límite, indicaciones,
-    enlace de entrega). Traslado de GalleryDetailView y sus componentes.
+    Detalle de una galería: estado (con sus botones), plazo para elegir (con
+    «Dar 3 días más»), subida de fotos de prueba, fotos con las elegidas
+    marcadas, enlace y clave para el cliente con su mensaje de WhatsApp, y
+    ajustes (título, límite, indicaciones, enlace de OneDrive para la entrega). Traslado de GalleryDetailView y sus componentes.
 --}}
 @extends('layouts.panel', ['title' => $g->title])
 @use('App\Support\Ui')
@@ -10,16 +10,18 @@
 
 @section('content')
     @php
-        $kind = in_array($g->status, ['en_edicion', 'lista'], true) ? 'final' : 'prueba';
         $picked = $g->selection_limit > 0 ? "{$g->counts['picked']} de {$g->selection_limit} elegidas" : "{$g->counts['picked']} elegidas";
         $url = $webUrl.'/galeria/'.$g->token;
         $first = $g->clientFirstName();
         $phone = $g->clientPhone();
         $message = $g->status === 'lista'
             ? Galleries::deliveryMessage($first, $g->title, $url, $g->pin)
-            : Galleries::galleryMessage($first, $g->title, $url, $g->pin, $g->selection_limit);
+            : Galleries::galleryMessage($first, $g->title, $url, $g->pin, $g->selection_limit, $g->status === 'abierta' ? Ui::longDateTime($g->selection_deadline) : null);
         $isLocal = (bool) preg_match('#//(localhost|127\.|192\.168\.|10\.)#', $webUrl);
-        $targets = array_values(array_filter(Galleries::TRANSITIONS[$g->status], fn ($t) => $t !== 'enviada'));
+        $external = $g->isExternal();
+        $purged = (bool) $g->photos_purged_at;
+        // Con las fotos no elegidas ya borradas no se puede volver a abrir la selección.
+        $targets = array_values(array_filter(Galleries::TRANSITIONS[$g->status], fn ($t) => $t !== 'enviada' && ! ($purged && ! $external && in_array($t, ['abierta', 'borrador'], true))));
         $label = function (string $to) use ($g) {
             if (Galleries::isReopening($g->status, $to)) {
                 return 'Reabrir selección';
@@ -34,9 +36,12 @@
             ][$to];
         };
         $input = Ui::PANEL_INPUT;
-        $external = $g->isExternal();
-        $purged = (bool) $g->photos_purged_at;
-        $chosen = app(\App\Services\GalleryService::class)->pickedNames($g);
+        $canUpload = in_array($g->status, ['borrador', 'abierta'], true) && ! $g->submitted_at && ! $purged && ! $external;
+        $service = app(\App\Services\GalleryService::class);
+        $chosen = $service->pickedNames($g);
+        // Galerías antiguas: sus fotos se borraron sin quitar los registros; se muestran solo las que existen.
+        $proofList = $photos->where('kind', 'prueba')->filter(fn ($p) => ! $purged || is_file($service->path($p)));
+        $finalList = $photos->where('kind', 'final');
     @endphp
 
     <x-panel.page-title :title="$g->title">
@@ -60,11 +65,22 @@
         @if ($external)<span class="inline-flex items-center gap-1 rounded-full bg-sky-400/15 px-2 py-0.5 text-xs font-semibold text-sky-300"><x-lucide-external-link class="size-3" aria-hidden="true" /> Fotos en enlace externo</span>@endif
     </p>
 
-    {{-- Las fotos de prueba no se guardan para siempre en el hosting. --}}
+    {{-- Plazo para elegir y espacio en el hosting. --}}
+    @if ($g->status === 'abierta' && $g->selection_deadline)
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
+            <p class="flex gap-2"><x-lucide-hourglass class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" /> <span>El cliente tiene hasta el <strong>{{ Ui::longDateTime($g->selection_deadline) }}</strong> para elegir. Si no envía nada, la galería se cierra sola y te avisa en Recordatorios.</span></p>
+            <form method="POST" action="{{ route('panel.galleries.extend', $g) }}">@csrf @method('PUT')<button type="submit" class="{{ Ui::panelButton('outline') }}"><x-lucide-calendar-plus class="size-4" aria-hidden="true" /> Dar {{ Galleries::SELECTION_DAYS }} días más</button></form>
+        </div>
+    @elseif ($g->status === 'cerrada' && $g->expired_at && ! $purged)
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm" role="status">
+            <p class="flex gap-2"><x-lucide-triangle-alert class="mt-0.5 size-4 shrink-0 text-danger" aria-hidden="true" /> <span>Venció el plazo el {{ Ui::longDateTime($g->selection_deadline ?? $g->expired_at) }} sin selección y la galería se cerró sola. Si no le das más plazo, las fotos se borran del servidor el {{ Ui::dateTime($g->proofsPurgeDate(), false) }}.</span></p>
+            <form method="POST" action="{{ route('panel.galleries.extend', $g) }}">@csrf @method('PUT')<button type="submit" class="{{ Ui::panelButton() }}"><x-lucide-calendar-plus class="size-4" aria-hidden="true" /> Dar {{ Galleries::SELECTION_DAYS }} días más</button></form>
+        </div>
+    @elseif ($g->status === 'cerrada' && ! $purged && $g->counts['prueba'] > 0)
+        <p class="mb-6 flex gap-2 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm"><x-lucide-clock class="mt-0.5 size-4 shrink-0" aria-hidden="true" /> Galería cerrada: sus fotos se borrarán del servidor el {{ Ui::dateTime($g->proofsPurgeDate(), false) }} si no la reactivas.</p>
+    @endif
     @if ($purged)
-        <p class="mb-6 flex gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-muted"><x-lucide-trash-2 class="mt-0.5 size-4 shrink-0" aria-hidden="true" /> Las fotos de prueba se borraron del servidor el {{ Ui::dateTime($g->photos_purged_at, false) }}. La lista de elegidas se conserva (abajo y en «Lista de elegidas»).</p>
-    @elseif ($g->submitted_at && $g->counts['prueba'] > 0)
-        <p class="mb-6 flex gap-2 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm"><x-lucide-clock class="mt-0.5 size-4 shrink-0" aria-hidden="true" /> Las fotos de prueba se borrarán del servidor el {{ Ui::dateTime($g->proofsPurgeDate(), false) }} ({{ Galleries::PROOF_KEEP_DAYS }} días después de la selección). Descarga la lista de elegidas antes si la necesitas; se conserva igual.</p>
+        <p class="mb-6 flex gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-muted"><x-lucide-trash-2 class="mt-0.5 size-4 shrink-0" aria-hidden="true" /> Las fotos que no eligió se borraron del servidor el {{ Ui::dateTime($g->photos_purged_at, false) }}. Se conservan solo las elegidas ({{ count($chosen) }}), livianas y con marca de agua. Las fotos finales se entregan por OneDrive (Ajustes).</p>
     @endif
 
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_360px]">
@@ -95,7 +111,7 @@
                             </div>
                         @else
                             <form method="POST" action="{{ route('panel.galleries.status', $g) }}"
-                                @if ($to === 'cerrada') x-data @submit="if (!confirm('¿Cerrar la galería? El cliente ya no podrá entrar.')) $event.preventDefault()" @endif>
+                                @if ($to === 'cerrada') x-data @submit="if (!confirm(@js('¿Cerrar la galería? El cliente ya no podrá entrar'.($purged ? '.' : ' y sus fotos se borrarán del servidor en '.Galleries::PROOF_KEEP_DAYS.' días (salvo las elegidas).')))) $event.preventDefault()" @endif>
                                 @csrf @method('PUT')
                                 <input type="hidden" name="status" value="{{ $to }}">
                                 <button type="submit" class="{{ Ui::panelButton($variant) }}">{{ $label($to) }}</button>
@@ -105,22 +121,17 @@
                 </div>
             </x-panel.card>
 
-            {{-- Subir fotos --}}
-            <x-panel.card title="Subir fotos">
-                <div class="space-y-3" x-data="galleryUploader(@js(['url' => route('panel.galleries.upload', $g), 'kind' => $kind]))">
-                    <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Tipo de fotos">
-                        @foreach (['prueba' => 'Fotos de prueba (con marca de agua)', 'final' => 'Fotos finales (editadas)'] as $k => $text)
-                            <button type="button" role="radio" :aria-checked="kind === '{{ $k }}'" :disabled="busy" @click="kind = '{{ $k }}'"
-                                :class="kind === '{{ $k }}' ? 'border-primary bg-primary/15 text-primary' : 'border-border text-muted hover:text-text'"
-                                class="rounded-full border px-3 py-1.5 text-sm">{{ $text }}</button>
-                        @endforeach
-                    </div>
+            {{-- Subir fotos de prueba (solo antes de que el cliente envíe su selección) --}}
+            @if ($canUpload)
+            <x-panel.card title="Subir fotos de prueba">
+                <div class="space-y-3" x-data="galleryUploader(@js(['url' => route('panel.galleries.upload', $g), 'kind' => 'prueba']))">
+                    <p class="text-sm text-muted">Puedes subirlas tal cual salen de tu editor: el sistema las achica solo (1800 px, marca de agua, sin datos de ubicación). Las fotos finales no se suben aquí: van por OneDrive (Ajustes).</p>
                     <label @dragover.prevent="over = true" @dragleave="over = false" @drop.prevent="over = false; upload($event.dataTransfer.files)"
                         :class="[over ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/60', busy ? 'pointer-events-none opacity-70' : '']"
                         class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-8 text-center transition-colors">
                         <x-lucide-image-plus class="size-8 text-primary" aria-hidden="true" />
                         <span class="font-medium" x-text="busy ? `Subiendo ${done} de ${total}…` : 'Arrastra las fotos aquí o toca para elegirlas'">Arrastra las fotos aquí o toca para elegirlas</span>
-                        <span class="text-xs text-muted">JPG, PNG, WebP o AVIF, hasta {{ \App\Services\GalleryService::MAX_UPLOAD_MB }} MB cada una. Se borran los datos de ubicación.</span>
+                        <span class="text-xs text-muted">JPG, PNG, WebP o AVIF, hasta {{ \App\Services\GalleryService::MAX_UPLOAD_MB }} MB cada una.</span>
                         <input x-ref="input" type="file" accept="image/*" multiple class="sr-only" :disabled="busy" @change="upload($event.target.files)">
                         <span x-show="!busy" class="{{ Ui::panelButton('outline', 'pointer-events-none mt-2') }}"><x-lucide-upload class="size-4" aria-hidden="true" /> Elegir fotos</span>
                     </label>
@@ -132,6 +143,7 @@
                     </ul>
                 </div>
             </x-panel.card>
+            @endif
 
             {{-- Fotos --}}
             <x-panel.card title="Fotos">
@@ -148,19 +160,19 @@
                 @elseif ($external)
                     <p class="mb-5 rounded-xl border border-dashed border-border p-4 text-sm text-muted">El cliente ve sus fotos en <a href="{{ $g->external_url }}" target="_blank" rel="noreferrer" class="text-primary hover:underline">el enlace externo</a> y escribirá aquí los números de sus elegidas.</p>
                 @endif
-                <div x-data="{ tab: '{{ $external || $purged ? 'final' : 'prueba' }}', onlyPicked: false }">
+                <div x-data="{ tab: 'prueba', onlyPicked: false }">
                     <div class="mb-4 flex flex-wrap items-center gap-2">
-                        @foreach (['prueba' => 'Prueba', 'final' => 'Finales'] as $k => $text)
+                        @foreach ($finalList->isNotEmpty() ? ['prueba' => 'Prueba', 'final' => 'Finales'] : ['prueba' => $purged ? 'Elegidas' : 'Prueba'] as $k => $text)
                             <button type="button" @click="tab = '{{ $k }}'" :aria-pressed="tab === '{{ $k }}'"
                                 :class="tab === '{{ $k }}' ? 'border-primary bg-primary/15 text-primary' : 'border-border text-muted hover:text-text'"
-                                class="rounded-full border px-3 py-1.5 text-sm">{{ $text }} ({{ $g->counts[$k] }})</button>
+                                class="rounded-full border px-3 py-1.5 text-sm">{{ $text }} ({{ $k === 'prueba' ? $proofList->count() : $finalList->count() }})</button>
                         @endforeach
-                        <label x-show="tab === 'prueba'" class="ml-auto flex items-center gap-2 text-sm">
+                        <label x-show="tab === 'prueba'" @if ($purged) hidden @endif class="ml-auto flex items-center gap-2 text-sm">
                             <input type="checkbox" x-model="onlyPicked" class="size-4 accent-[var(--ak-primary)]"> Solo las elegidas
                         </label>
                     </div>
-                    @foreach (['prueba' => $purged ? 'Las fotos de prueba ya se borraron del servidor.' : ($external ? 'Esta galería usa el enlace externo: no hace falta subir fotos de prueba.' : 'Aún no hay fotos de prueba.'), 'final' => 'Aún no hay fotos finales.'] as $k => $emptyText)
-                        @php $list = $k === 'prueba' && $purged ? collect() : $photos->where('kind', $k); @endphp
+                    @foreach (['prueba' => $purged ? 'Las fotos de esta galería ya no están en el servidor (se conserva la lista de nombres).' : ($external ? 'Esta galería usa el enlace externo: no hace falta subir fotos de prueba.' : 'Aún no hay fotos de prueba.'), 'final' => 'Aún no hay fotos finales.'] as $k => $emptyText)
+                        @php $list = $k === 'prueba' ? $proofList : $finalList; @endphp
                         <div x-show="tab === '{{ $k }}'" x-cloak>
                             @if ($list->isEmpty())
                                 <p class="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted">{{ $emptyText }}</p>
@@ -231,14 +243,12 @@
                     </x-panel.field>
                     <x-panel.field label="Enlace externo de las fotos de prueba (opcional)" name="externalUrl" type="url" :value="$g->external_url" placeholder="https://drive.google.com/… o Pixieset"
                         hint="Si lo usas, no subes las pruebas al hosting: el cliente las ve en ese enlace y escribe aquí los números de sus elegidas." />
-                    <x-panel.field label="Enlace de entrega completa (opcional)" name="deliveryUrl" type="url" :value="$g->delivery_url" placeholder="https://drive.google.com/…" hint="Drive, WeTransfer… El cliente lo ve cuando la galería está lista." />
+                    <x-panel.field label="Enlace de OneDrive con las fotos finales" name="deliveryUrl" type="url" :value="$g->delivery_url" placeholder="https://1drv.ms/…" hint="En OneDrive: clic derecho en la carpeta → Compartir → «Cualquier persona con el vínculo» → Copiar. El cliente ve el botón «Descargar mis fotos» cuando la galería está «Lista para entregar»." />
                     <button type="submit" class="{{ Ui::panelButton('outline', 'w-full') }}"><x-lucide-save class="size-4" aria-hidden="true" /> Guardar</button>
                 </form>
             </x-panel.card>
 
-            @unless ($g->submitted_at)
-                <x-panel.delete-button :action="route('panel.galleries.destroy', $g)" what="esta galería y sus fotos" />
-            @endunless
+            <x-panel.delete-button :action="route('panel.galleries.destroy', $g)" :what="$chosen ? 'esta galería y sus fotos (la lista de elegidas queda en el historial de la reserva)' : 'esta galería y sus fotos'" />
         </div>
     </div>
 @endsection

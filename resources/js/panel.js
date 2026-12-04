@@ -283,6 +283,32 @@ function pagesEditor(config) {
  * Subida de fotos a una galería: varias a la vez (arrastrar o elegir), una
  * por una, con barra de avance. Al terminar recarga para verlas.
  */
+/** Lado mayor con el que se suben las fotos de prueba (el servidor las deja en 1800 px). */
+const UPLOAD_SIDE = 1800;
+
+/**
+ * Achica una foto pesada en el navegador antes de subirla (JPEG de 1800 px,
+ * ~0,5 MB en vez de 10-25 MB): la subida es mucho más rápida y no choca con
+ * el límite del hosting. Conserva el nombre del archivo (el cliente elige
+ * por nombre). Si algo falla o no conviene, devuelve la original.
+ */
+async function shrinkForUpload(file) {
+    try {
+        if (file.size < 1.5 * 1024 * 1024 || typeof createImageBitmap !== 'function') return file;
+        const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+        const scale = Math.min(1, UPLOAD_SIDE / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(bitmap.width * scale);
+        canvas.height = Math.round(bitmap.height * scale);
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close?.();
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+        return blob && blob.size < file.size ? new File([blob], file.name, { type: 'image/jpeg' }) : file;
+    } catch {
+        return file;
+    }
+}
+
 function galleryUploader(config) {
     return {
         kind: config.kind,
@@ -301,7 +327,7 @@ function galleryUploader(config) {
             this.total = files.length;
             for (const file of files) {
                 const form = new FormData();
-                form.set('file', file);
+                form.set('file', this.kind === 'prueba' ? await shrinkForUpload(file) : file);
                 form.set('kind', this.kind);
                 try {
                     const res = await fetch(config.url, { method: 'POST', headers: jsonHeaders(), body: form });

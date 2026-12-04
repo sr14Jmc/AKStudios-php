@@ -37,6 +37,8 @@ class Gallery extends Model
             'selection_limit' => 'integer',
             'submitted_at' => 'datetime',
             'photos_purged_at' => 'datetime',
+            'selection_deadline' => 'datetime',
+            'expired_at' => 'datetime',
         ];
     }
 
@@ -56,10 +58,34 @@ class Gallery extends Model
         return Galleries::parseSelection($this->selection_text);
     }
 
-    /** Fecha en que se borrarán (o se borraron) las fotos de prueba del servidor. */
+    /**
+     * Fecha en que se borrarán (o se borraron) las fotos que no se eligieron:
+     * al enviar la selección se borran en el acto; una galería cerrada sin
+     * selección espera PROOF_KEEP_DAYS días por si se reactiva.
+     */
     public function proofsPurgeDate(): ?\DateTimeInterface
     {
-        return $this->photos_purged_at ?? $this->submitted_at?->copy()->addDays(Galleries::PROOF_KEEP_DAYS);
+        if ($this->photos_purged_at) {
+            return $this->photos_purged_at;
+        }
+        if ($this->status !== 'cerrada') {
+            return null;
+        }
+
+        return ($this->expired_at ?? $this->updated_at)?->copy()->addDays(Galleries::PROOF_KEEP_DAYS);
+    }
+
+    /** ¿Está abierta pero ya pasó su plazo para elegir (aún sin cerrarse)? */
+    public function selectionOverdue(): bool
+    {
+        return $this->status === 'abierta' && $this->selection_deadline !== null && $this->selection_deadline->lessThanOrEqualTo(now());
+    }
+
+    /** ¿Se puede dar más plazo? (abierta, o cerrada por plazo vencido con sus fotos aún en el servidor). */
+    public function canExtend(): bool
+    {
+        return $this->status === 'abierta'
+            || ($this->status === 'cerrada' && $this->expired_at !== null && $this->photos_purged_at === null);
     }
 
     /** Reserva de origen (opcional: hay galerías para clientes sin reserva). */

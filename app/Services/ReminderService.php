@@ -2,8 +2,9 @@
 
 /**
  * Recordatorios del día (SPEC cap. 21.3): arma los datos que necesita
- * Domain\Reminders::build (reservas activas con sus pagos válidos y
- * cotizaciones abiertas) y guarda cuáles ya se atendieron.
+ * Domain\Reminders::build (reservas activas con sus pagos válidos,
+ * cotizaciones abiertas y galerías con plazo vencido, por vencer o con la
+ * selección recibida) y guarda cuáles ya se atendieron.
  *
  * Al marcar uno como enviado por WhatsApp queda una nota en el historial de
  * la reserva o cotización: así se sabe quién recordó qué y cuándo.
@@ -14,8 +15,10 @@
 namespace App\Services;
 
 use App\Domain\CalendarDate;
+use App\Domain\Galleries;
 use App\Domain\Reminders;
 use App\Exceptions\RequestRejected;
+use App\Models\Gallery;
 use App\Models\PaymentMovement;
 use App\Models\QuoteRequest;
 use App\Models\ReminderDismissal;
@@ -60,7 +63,14 @@ class ReminderService
         }
         $until = Reminders::snoozeUntil($reminder['kind'], $today, $days);
         ReminderDismissal::query()->updateOrCreate(['key' => $key], ['until' => $until, 'sent' => $sent, 'user_id' => $user->id]);
-        if ($sent) {
+        if ($sent && $reminder['entity']['type'] === 'gallery') {
+            // Una galería anota en el historial de su reserva (si tiene).
+            $reservation = Gallery::query()->find($reminder['entity']['id'])?->reservation;
+            if ($reservation) {
+                $this->requests->recordEvent('reservation', $reservation->id, $reservation->status, $reservation->status,
+                    'Recordatorio por WhatsApp: '.mb_strtolower(Reminders::KIND_LABELS[$reminder['kind']]).'.', $user->id);
+            }
+        } elseif ($sent) {
             $e = $reminder['entity'];
             $this->requests->recordEvent($e['type'], $e['id'], $e['status'], $e['status'],
                 'Recordatorio por WhatsApp: '.mb_strtolower(Reminders::KIND_LABELS[$reminder['kind']]).'.', $user->id);
@@ -98,6 +108,38 @@ class ReminderService
                 'converted' => isset($converted[$q->id]),
             ])->all(),
             $dismissed,
+            $this->galleries(),
         );
+    }
+
+    /**
+     * Galerías que piden atención: abiertas (por si vencen pronto o ya
+     * vencieron), con la selección recibida o cerradas por plazo vencido con
+     * sus fotos aún en el servidor.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function galleries(): array
+    {
+        $day = fn (?\DateTimeInterface $d) => $d ? CalendarDate::today($d) : null;
+
+        return Gallery::query()->with(['reservation:id,client_name,client_phone', 'client:id,full_name,phone'])
+            ->where(fn ($q) => $q->whereIn('status', ['abierta', 'enviada'])
+                ->orWhere(fn ($q) => $q->where('status', 'cerrada')->whereNotNull('expired_at')->whereNull('photos_purged_at')))
+            ->withCount('picks')->get()
+            ->map(function (Gallery $g) use ($day) {
+                $overdue = $g->selectionOverdue();
+                $expired = $overdue || ($g->status === 'cerrada' && $g->expired_at !== null);
+                $purge = $expired ? ($g->expired_at ?? $g->selection_deadline)->copy()->addDays(Galleries::PROOF_KEEP_DAYS) : null;
+
+                return [
+                    'id' => $g->id, 'title' => $g->title, 'status' => $overdue ? 'cerrada' : $g->status,
+                    'clientName' => $g->clientName() ?: 'Cliente', 'clientPhone' => $g->clientPhone(),
+                    'deadlineOn' => $day($g->selection_deadline), 'deadlineText' => \App\Support\Ui::longDateTime($g->selection_deadline),
+                    'expired' => $expired, 'submittedOn' => $day($g->submitted_at),
+                    'picked' => $g->isExternal() ? count($g->writtenSelection()) : $g->picks_count,
+                    'purgeOn' => $day($purge),
+                ];
+            })->values()->all();
     }
 }

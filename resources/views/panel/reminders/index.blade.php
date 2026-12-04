@@ -1,7 +1,8 @@
 {{--
     Recordatorios del día (SPEC cap. 21.3): adelantos y saldos por cobrar,
     eventos próximos, solicitudes sin atender y cotizaciones que piden
-    seguimiento, cada uno con su mensaje de WhatsApp listo. Filtro por tipo
+    seguimiento y galerías (plazo vencido, por vencer o selección recibida),
+    cada uno con su mensaje de WhatsApp listo. Filtro por tipo
     con ?tipo=…. Traslado de RemindersView.tsx y ReminderCard.tsx.
 --}}
 @extends('layouts.panel', ['title' => 'Recordatorios'])
@@ -14,7 +15,7 @@
         $shown = $kind ? $items->where('kind', $kind)->values() : $items;
         $urgent = $items->where('priority', 'alta')->count();
         $status = $items->isEmpty() ? 'Todo al día' : $items->count().' pendientes'.($urgent ? ", {$urgent} urgentes" : '');
-        $icons = ['saldo_vencido' => 'triangle-alert', 'sin_atender' => 'inbox', 'adelanto' => 'banknote', 'saldo' => 'banknote', 'cotizacion_vence' => 'hourglass', 'seguimiento' => 'file-clock', 'evento' => 'calendar-clock'];
+        $icons = ['saldo_vencido' => 'triangle-alert', 'sin_atender' => 'inbox', 'adelanto' => 'banknote', 'saldo' => 'banknote', 'cotizacion_vence' => 'hourglass', 'seguimiento' => 'file-clock', 'evento' => 'calendar-clock', 'galeria_vencida' => 'image-off', 'galeria_recibida' => 'images', 'galeria_por_vence' => 'hourglass'];
         $tone = ['alta' => 'border-danger/40 bg-danger/10 text-danger', 'media' => 'border-warning/40 bg-warning/10 text-warning', 'baja' => 'border-border bg-elevated text-muted'];
         $priority = ['alta' => 'Urgente', 'media' => 'Pronto', 'baja' => 'Cuando puedas'];
         $chip = fn (bool $active) => $active ? 'border-primary bg-primary text-on-primary' : 'border-border text-muted hover:border-primary hover:text-text';
@@ -41,13 +42,17 @@
         <div class="rounded-2xl border border-border bg-surface p-10 text-center">
             <x-lucide-party-popper class="mx-auto size-8 text-primary" aria-hidden="true" />
             <p class="mt-3 font-semibold">Todo al día</p>
-            <p class="mt-1 text-sm text-muted">No hay cobros, eventos ni seguimientos pendientes para hoy.</p>
+            <p class="mt-1 text-sm text-muted">No hay cobros, eventos, seguimientos ni galerías pendientes para hoy.</p>
         </div>
     @else
         <ul class="grid gap-4 xl:grid-cols-2">
             @foreach ($shown as $r)
                 @php
-                    $href = $r['entity']['type'] === 'reservation' ? route('panel.reservations.show', $r['entity']['id']) : route('panel.quotes.show', $r['entity']['id']);
+                    $href = match ($r['entity']['type']) {
+                        'reservation' => route('panel.reservations.show', $r['entity']['id']),
+                        'gallery' => route('panel.galleries.show', $r['entity']['id']),
+                        default => route('panel.quotes.show', $r['entity']['id']),
+                    };
                     $whatsapp = \App\Domain\Contact::whatsappUrl($r['client']['phone'], $r['message']);
                 @endphp
                 <li x-data="{ gone: false }" x-show="!gone" class="rounded-2xl border border-border bg-surface p-4 sm:p-5">

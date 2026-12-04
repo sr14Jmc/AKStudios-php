@@ -11,7 +11,7 @@
  * - ak:backup: respaldo diario de la base, las fotos y la configuración.
  * - ak:media-variants: copias livianas de las fotos ya subidas (para la web).
  * - ak:r2-check: prueba la conexión con Cloudflare R2 (entregas de videos).
- * - ak:galleries-cleanup: borra las fotos de prueba 7 días después de la selección.
+ * - ak:galleries-cleanup: cierra galerías vencidas y borra las fotos no elegidas.
  */
 
 use App\Exceptions\RequestRejected;
@@ -184,13 +184,13 @@ Artisan::command('ak:r2-check', function (DeliveryService $deliveries) {
 })->purpose('Comprueba la conexión con Cloudflare R2 (entregas)');
 
 /*
- * Borra del servidor las fotos de prueba de las galerías cuya selección se
- * envió hace 7 días o más (o que se cerraron hace 7 días). La lista de
- * elegidas se conserva. Corre cada noche por cron.
+ * Galerías: cierra las que vencieron su plazo de 3 días sin selección y
+ * borra las fotos no elegidas de las cerradas hace 7 días. Las elegidas se
+ * conservan. Corre cada noche por cron.
  */
 Artisan::command('ak:galleries-cleanup', function (GalleryService $galleries) {
     $result = $galleries->cleanup();
-    $this->info("Galerías limpiadas: {$result['galleries']}. Fotos de prueba borradas: {$result['photos']}.");
+    $this->info("Galerías vencidas cerradas: {$result['expired']}. Galerías limpiadas: {$result['galleries']}. Fotos borradas: {$result['photos']}.");
 
     return 0;
-})->purpose('Borra las fotos de prueba 7 días después de la selección');
+})->purpose('Cierra galerías vencidas y borra las fotos no elegidas');

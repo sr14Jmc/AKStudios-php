@@ -10,7 +10,10 @@
  *   en_edicion → el estudio edita lo elegido
  *   lista      → fotos finales y enlace de entrega disponibles
  *   cerrada    → archivada (el cliente ya no entra)
- * Solo el estudio reabre una selección enviada, con motivo.
+ * Al abrirla, el cliente tiene SELECTION_DAYS (3) días para elegir; si no
+ * envía nada, se cierra sola. Al enviar, las fotos que no eligió se borran
+ * del servidor y de la base: solo quedan las elegidas (livianas, con marca).
+ * Las fotos finales se entregan con un enlace (OneDrive).
  *
  * Traslado de `codigo/packages/core/src/galleries.ts`.
  */
@@ -85,7 +88,13 @@ final class Galleries
         return null;
     }
 
-    /** Días que se guardan las fotos de prueba en el servidor tras recibir la selección. */
+    /** Días que tiene el cliente para elegir desde que se abre la galería. */
+    public const SELECTION_DAYS = 3;
+
+    /**
+     * Días que esperan las fotos de una galería cerrada sin selección (a mano
+     * o por plazo vencido) antes de borrarse, por si se reactiva.
+     */
     public const PROOF_KEEP_DAYS = 7;
 
     /** Rango más largo que se acepta al escribir "30-80". */
@@ -137,8 +146,8 @@ final class Galleries
         return (bool) preg_match('/^\d{6}$/', $pin);
     }
 
-    /** Mensaje de WhatsApp para enviar la galería al cliente. */
-    public static function galleryMessage(string $firstName, string $title, string $url, string $pin, int $limit): string
+    /** Mensaje de WhatsApp para enviar la galería al cliente (con su plazo, si ya está abierta). */
+    public static function galleryMessage(string $firstName, string $title, string $url, string $pin, int $limit, ?string $deadline = null): string
     {
         return implode("\n", [
             "Hola {$firstName}, ya están listas las fotos de prueba de {$title}. 📸",
@@ -147,6 +156,7 @@ final class Galleries
             "Clave: {$pin}",
             '',
             $limit > 0 ? "Elige tus {$limit} fotos favoritas y presiona «Enviar mi selección»." : 'Elige tus fotos favoritas y presiona «Enviar mi selección».',
+            ...($deadline ? ["⏳ Tienes hasta el {$deadline} para elegir; después la galería se cierra."] : []),
         ]);
     }
 
